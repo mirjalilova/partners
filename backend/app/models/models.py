@@ -1,0 +1,163 @@
+from datetime import datetime
+
+from sqlalchemy import (
+    Enum,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+)
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.db.base import Base, TimestampMixin
+from app.models.enums import (
+    ContractStatus,
+    SignerRole,
+    TemplateStatus,
+    UserRole,
+)
+
+
+class Business(Base, TimestampMixin):
+    __tablename__ = "businesses"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    # Admin (yurist) har biznes uchun profil ochadi
+    owner_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+
+    users: Mapped[list["User"]] = relationship(
+        back_populates="business", foreign_keys="User.business_id"
+    )
+    templates: Mapped[list["Template"]] = relationship(back_populates="business")
+    seal: Mapped["BusinessSeal | None"] = relationship(back_populates="business", uselist=False)
+
+
+class User(Base, TimestampMixin):
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    full_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    phone: Mapped[str | None] = mapped_column(String(32), unique=True, nullable=True)
+    email: Mapped[str | None] = mapped_column(String(255), unique=True, nullable=True)
+    password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+    # Admin owner'ga ko'rsatishi uchun qaytariladigan shifrlangan parol (Fernet)
+    password_enc: Mapped[str | None] = mapped_column(Text, nullable=True)
+    role: Mapped[UserRole] = mapped_column(Enum(UserRole), nullable=False)
+    position: Mapped[str | None] = mapped_column(String(120), nullable=True)  # lavozim (tasdiqlovchi)
+    # admin uchun null; owner uchun o'z biznesi
+    business_id: Mapped[int | None] = mapped_column(ForeignKey("businesses.id"), nullable=True)
+
+    business: Mapped["Business | None"] = relationship(
+        back_populates="users", foreign_keys=[business_id]
+    )
+
+
+class Category(Base, TimestampMixin):
+    __tablename__ = "categories"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(120), unique=True, nullable=False)
+    color: Mapped[str | None] = mapped_column(String(16), nullable=True)  # ixtiyoriy hex rang
+
+
+class Template(Base, TimestampMixin):
+    __tablename__ = "templates"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_id: Mapped[int] = mapped_column(ForeignKey("businesses.id"), nullable=False)
+    title: Mapped[str] = mapped_column(String(255), nullable=False)
+    category: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    # Qo'lda yaratilgan shablon matni (HTML, {{o'zgaruvchi}} bilan). Asosiy usul.
+    content: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Eski usul — .docx yuklash (ixtiyoriy, backward-compat)
+    docx_file_path: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    # .docx ichidan aniqlangan {{o'zgaruvchi}} lar ro'yxati va meta:
+    # [{"key": "mijoz_ismi", "label": "Mijoz ismi", "type": "text", "filled_by": "client"}]
+    variables: Mapped[list] = mapped_column(JSONB, default=list, nullable=False)
+    status: Mapped[TemplateStatus] = mapped_column(
+        Enum(TemplateStatus), default=TemplateStatus.draft, nullable=False
+    )
+    created_by_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
+
+    business: Mapped["Business"] = relationship(back_populates="templates")
+
+
+class Contract(Base, TimestampMixin):
+    __tablename__ = "contracts"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    template_id: Mapped[int] = mapped_column(ForeignKey("templates.id"), nullable=False)
+    business_id: Mapped[int] = mapped_column(ForeignKey("businesses.id"), nullable=False)
+    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
+
+    # BO kiritgan shartlar (o'zgaruvchilarning qiymatlari)
+    variable_values: Mapped[dict] = mapped_column(JSONB, default=dict, nullable=False)
+
+    client_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    client_phone: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    # mijoz kiritgan maxfiy ma'lumotlar (pasport va h.k.) — shifrlangan matn
+    client_data_encrypted: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    link_token: Mapped[str] = mapped_column(String(64), unique=True, index=True, nullable=False)
+    pdf_path: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    status: Mapped[ContractStatus] = mapped_column(
+        Enum(ContractStatus), default=ContractStatus.draft, nullable=False
+    )
+
+    # --- QR verifikatsiya / haqiqiylik ---
+    public_id: Mapped[str | None] = mapped_column(String(32), unique=True, index=True, nullable=True)  # CT-2026-000123
+    verification_token: Mapped[str | None] = mapped_column(String(64), unique=True, nullable=True)
+    verification_code: Mapped[str | None] = mapped_column(String(8), nullable=True)  # 4 xonali
+    pdf_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+
+    # --- Tasdiqlash (APPROVED) ---
+    approved_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    approver_position: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    approved_at: Mapped[datetime | None] = mapped_column(nullable=True)
+    revoked_at: Mapped[datetime | None] = mapped_column(nullable=True)
+
+    signatures: Mapped[list["Signature"]] = relationship(back_populates="contract")
+    audit_logs: Mapped[list["AuditLog"]] = relationship(back_populates="contract")
+
+
+class Signature(Base, TimestampMixin):
+    __tablename__ = "signatures"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    contract_id: Mapped[int] = mapped_column(ForeignKey("contracts.id"), nullable=False)
+    signed_by: Mapped[SignerRole] = mapped_column(Enum(SignerRole), nullable=False)
+    # base64 (data URL) yoki fayl yo'li — canvas imzo rasmi
+    signature_image: Mapped[str] = mapped_column(Text, nullable=False)
+    signed_at: Mapped[datetime | None] = mapped_column(nullable=True)
+
+    contract: Mapped["Contract"] = relationship(back_populates="signatures")
+
+
+class BusinessSeal(Base, TimestampMixin):
+    __tablename__ = "business_seals"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_id: Mapped[int] = mapped_column(
+        ForeignKey("businesses.id"), unique=True, nullable=False
+    )
+    # BO oldindan saqlagan imzo va muhr (base64/data URL)
+    signature_image: Mapped[str | None] = mapped_column(Text, nullable=True)
+    seal_image: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    business: Mapped["Business"] = relationship(back_populates="seal")
+
+
+class AuditLog(Base, TimestampMixin):
+    __tablename__ = "audit_logs"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    contract_id: Mapped[int] = mapped_column(ForeignKey("contracts.id"), nullable=False)
+    action: Mapped[str] = mapped_column(String(64), nullable=False)  # viewed, signed, confirmed...
+    ip: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    user_agent: Mapped[str | None] = mapped_column(Text, nullable=True)
+    device: Mapped[str | None] = mapped_column(String(120), nullable=True)
+
+    contract: Mapped["Contract"] = relationship(back_populates="audit_logs")

@@ -1,0 +1,107 @@
+"use client";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+
+import Logo from "@/components/Logo";
+import { api, setAuth } from "@/lib/api";
+
+import { IconArrowRight, IconCheckCircle, IconScale, IconShield, IconSignature } from "./icons";
+
+export default function LoginForm({
+  title,
+  subtitle,
+  expectedRole,
+  redirectTo,
+  hint,
+}: {
+  title: string;
+  subtitle: string;
+  expectedRole: "admin" | "owner";
+  redirectTo: string;
+  hint?: string;
+}) {
+  const router = useRouter();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [err, setErr] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setErr("");
+    setLoading(true);
+    try {
+      const res = await api("/auth/login", { method: "POST", auth: false, body: { email, password } });
+      if (res.role !== expectedRole) throw new Error("Bu sahifa boshqa rol uchun mo'ljallangan");
+      setAuth(res.access_token, res.role, res.business_id);
+      router.push(redirectTo);
+    } catch (e: any) {
+      setErr(e.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="grid min-h-screen lg:grid-cols-2">
+      {/* Left — form */}
+      <div className="flex flex-col justify-center px-6 py-10 sm:px-12 lg:px-20">
+        <div className="mx-auto w-full max-w-sm">
+          <Link href="/"><Logo /></Link>
+          <h1 className="mt-10 text-2xl font-bold text-brand-900">{title}</h1>
+          <p className="mt-1.5 text-sm text-slate-500">{subtitle}</p>
+
+          <form onSubmit={submit} className="mt-7 space-y-4">
+            <div>
+              <label className="label">Email</label>
+              <input className="input" type="email" placeholder="email@misol.uz" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            </div>
+            <div>
+              <label className="label">Parol</label>
+              <input className="input" type="password" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} required />
+            </div>
+            {err && (
+              <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-600">{err}</div>
+            )}
+            <button className="btn-primary w-full py-3" disabled={loading}>
+              {loading ? "Kirilmoqda..." : <>Kirish <IconArrowRight width={16} height={16} /></>}
+            </button>
+          </form>
+
+          {hint && (
+            <div className="mt-5 rounded-lg bg-slate-100 px-3 py-2 text-xs text-slate-500">{hint}</div>
+          )}
+          <p className="mt-6 text-center text-sm text-slate-400">
+            <Link href="/" className="hover:text-brand">← Bosh sahifaga</Link>
+          </p>
+        </div>
+      </div>
+
+      {/* Right — brand panel */}
+      <div className="relative hidden overflow-hidden bg-brand-900 lg:block">
+        <div className="absolute inset-0 bg-gradient-to-br from-brand-800 to-brand-900" />
+        <div className="relative flex h-full flex-col justify-center px-16 text-white">
+          <IconScale width={40} height={40} className="text-accent" />
+          <h2 className="mt-6 text-3xl font-bold leading-snug">
+            Ishonchli, qonuniy va<br />tezkor shartnomalar
+          </h2>
+          <ul className="mt-8 space-y-4 text-slate-200">
+            {[
+              { Icon: IconSignature, t: "Elektron imzo va muhr" },
+              { Icon: IconShield, t: "Audit log va ma'lumotlar shifrlash" },
+              { Icon: IconCheckCircle, t: "3 daqiqada tayyor PDF shartnoma" },
+            ].map((x) => (
+              <li key={x.t} className="flex items-center gap-3">
+                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 text-accent">
+                  <x.Icon width={18} height={18} />
+                </span>
+                {x.t}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </div>
+  );
+}

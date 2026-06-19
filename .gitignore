@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+.env.prod
+.env.local
+
+# Deploy kalitlar
+deploy_key
+deploy_key.pub
+*.pem
+
+# Node / Next
+node_modules/
+.next/
+out/
+npm-debug.log*
+
+# Storage / data
+backend/data/
+data/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+
+.claude

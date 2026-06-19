@@ -1,0 +1,86 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-slate-50 text-slate-800 antialiased;
+  }
+  h1, h2, h3 {
+    @apply tracking-tight;
+  }
+}
+
+@layer components {
+  /* Buttons */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .btn-primary {
+    @apply btn bg-brand text-white shadow-sm hover:bg-brand-900 active:scale-[.99];
+  }
+  .btn-accent {
+    @apply btn bg-accent text-brand-900 shadow-sm hover:brightness-105 active:scale-[.99];
+  }
+  .btn-outline {
+    @apply btn border border-slate-300 bg-white text-slate-700 hover:border-brand hover:text-brand;
+  }
+  .btn-ghost {
+    @apply btn text-slate-500 hover:bg-slate-100 hover:text-slate-800;
+  }
+
+  /* Inputs */
+  .input {
+    @apply w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-brand focus:ring-4 focus:ring-brand/10;
+  }
+  .label {
+    @apply mb-1.5 block text-sm font-medium text-slate-700;
+  }
+  .hint {
+    @apply mt-1 text-xs text-slate-400;
+  }
+
+  /* Surfaces */
+  .card {
+    @apply rounded-2xl border border-slate-200/80 bg-white p-6 shadow-card;
+  }
+  .panel {
+    @apply rounded-2xl border border-slate-200/80 bg-white shadow-card;
+  }
+
+  /* Badges */
+  .badge {
+    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium;
+  }
+
+  /* Misc */
+  .kicker {
+    @apply text-xs font-semibold uppercase tracking-wider text-brand-500;
+  }
+  .divider {
+    @apply h-px w-full bg-slate-200;
+  }
+
+  /* Rich editor */
+  .cf-editor {
+    @apply min-h-[420px] rounded-b-xl border border-t-0 border-slate-300 bg-white px-6 py-5 text-[15px] leading-relaxed text-slate-800 outline-none;
+  }
+  .cf-editor:focus {
+    @apply ring-4 ring-brand/10;
+  }
+  .cf-editor h1 { @apply mb-2 text-center text-xl font-bold text-brand-900; }
+  .cf-editor h2 { @apply mt-3 text-lg font-semibold text-brand-900; }
+  .cf-editor p { @apply my-2; }
+  .cf-editor ul { @apply my-2 list-disc pl-6; }
+  .cf-editor ol { @apply my-2 list-decimal pl-6; }
+  .cf-editor:empty::before {
+    content: attr(data-placeholder);
+    @apply text-slate-300;
+  }
+  .cf-toolbar-btn {
+    @apply flex h-8 min-w-8 items-center justify-center rounded-md px-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-200;
+  }
+  .cf-var {
+    @apply mx-0.5 inline-flex items-center rounded-md bg-accent-soft px-1.5 py-0.5 align-baseline text-[13px] font-semibold text-brand-800 ring-1 ring-accent/40;
+  }
+}
