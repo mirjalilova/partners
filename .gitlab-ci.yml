@@ -23,19 +23,23 @@ deploy:
     DEPLOY_PATH: /opt/contract_flow
   before_script:
     - apk add --no-cache openssh-client rsync
-    - eval $(ssh-agent -s)
-    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add -
     - mkdir -p ~/.ssh && chmod 700 ~/.ssh
+    # Supports SSH_PRIVATE_KEY as a File-type variable (path) or a regular variable (content)
+    - if [ -f "$SSH_PRIVATE_KEY" ]; then cp "$SSH_PRIVATE_KEY" ~/.ssh/id_ed25519; else printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519; fi
+    - chmod 600 ~/.ssh/id_ed25519
     - ssh-keyscan -H "$SERVER_HOST" >> ~/.ssh/known_hosts 2>/dev/null
   script:
-    - ssh "$SERVER_USER@$SERVER_HOST" "mkdir -p $DEPLOY_PATH"
+    - SSH="ssh -i $HOME/.ssh/id_ed25519 -o StrictHostKeyChecking=no"
+    - $SSH "$SERVER_USER@$SERVER_HOST" "mkdir -p $DEPLOY_PATH"
+    # Copy the code to the server (.env.prod and data are preserved)
     - >
-      rsync -az --delete
+      rsync -az --delete -e "$SSH"
       --exclude '.git' --exclude 'node_modules' --exclude '.next'
       --exclude '.env.prod' --exclude 'backend/data'
       ./ "$SERVER_USER@$SERVER_HOST:$DEPLOY_PATH/"
+    # Rebuild and bring it up on the server
     - >
-      ssh "$SERVER_USER@$SERVER_HOST"
+      $SSH "$SERVER_USER@$SERVER_HOST"
       "cd $DEPLOY_PATH &&
        docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build &&
        docker image prune -f"
