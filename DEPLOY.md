@@ -26,7 +26,7 @@ nano .env.prod
 - `SECRET_KEY` = `openssl rand -hex 32`
 - `ENCRYPTION_KEY` = `python3 -c "import os,base64;print(base64.urlsafe_b64encode(os.urandom(32)).decode())"`
 - `PUBLIC_API_URL=http://31.187.74.228:8000/api/v1`
-- `PUBLIC_BASE_URL=http://31.187.74.228:3000`
+- `PUBLIC_BASE_URL=http://31.187.74.228:3232`
 
 > `.env.prod` git'ga **kirmaydi** va rsync uni **o'chirmaydi** — faqat serverda turadi.
 
@@ -61,13 +61,13 @@ docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
 
 ## 5. Tekshirish
 
-- Frontend: http://31.187.74.228:3000
+- Frontend: http://31.187.74.228:3232
 - Backend:  http://31.187.74.228:8000/docs
 - Default admin: `admin@contract.flow` / `admin123` (birinchi kirishdan keyin parolни o'zgartiring)
 
 ## Eslatma (production qattiqlashtirish)
 
-- Domen + HTTPS uchun oldiga **Nginx/Caddy** reverse-proxy qo'ying (80/443 → 3000/8000).
+- Domen + HTTPS uchun oldiga **Nginx/Caddy** reverse-proxy qo'ying (80/443 → 3232/8000).
 - `OTP_MOCK=false` qilib real SMS (Eskiz) ulang.
 - Fayl saqlashni AWS S3 ga ko'chiring.
 - `admin123` ni darhol o'zgartiring.

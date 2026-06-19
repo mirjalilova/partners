@@ -73,9 +73,11 @@ export default function TemplateBuilder({ businesses, categories = [], onSaved, 
     if (!content.replace(/<[^>]*>/g, "").trim()) return setErr("Shartnoma matnini yozing");
 
     const usedKeys = editor.current?.getUsedKeys() || [];
-    const variables = usedKeys.map((k) => {
+    const variables: Field[] = usedKeys.map((k) => {
       const f = allFields.find((x) => x.key === k);
-      return f || { key: k, label: k, type: "text" as const, filled_by: (k.startsWith("client") ? "client" : "owner") as const };
+      if (f) return f;
+      const filledBy: Field["filled_by"] = k.startsWith("client") ? "client" : "owner";
+      return { key: k, label: k, type: "text", filled_by: filledBy };
     });
 
     setBusy(true);

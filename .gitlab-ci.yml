@@ -41,4 +41,4 @@ deploy:
        docker image prune -f"
   environment:
     name: production
-    url: http://31.187.74.228:3000
+    url: http://31.187.74.228:3232
