@@ -29,7 +29,8 @@ def verify(public_id: str, request: Request, db: Session = Depends(get_db)) -> V
     contract = _get(db, public_id)
     log_action(db, contract.id, "qr_verified", request)
 
-    base = f"{settings.api_v1_prefix}/verify/{public_id}"
+    # Relative to the API base; the frontend prepends API_URL (which already has the prefix)
+    base = f"/verify/{public_id}"
     company = db.get(Business, contract.business_id)
     client_sig = db.scalar(
         select(Signature).where(

@@ -184,7 +184,7 @@ function ContractsList({ contracts, onChange, flash }: any) {
                 <span className="badge bg-emerald-50 text-emerald-700"><IconQr width={12} height={12} /> QR tayyor</span>
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
-                <a href={`${API_URL}/contracts/${c.id}/pdf`} target="_blank" className="btn-outline px-3 py-1.5 text-xs">
+                <a href={`${API_URL}/verify/${c.public_id}/pdf`} target="_blank" className="btn-outline px-3 py-1.5 text-xs">
                   <IconDownload width={14} height={14} /> PDF
                 </a>
                 <a href={`/verify/${c.public_id}`} target="_blank" className="btn-outline px-3 py-1.5 text-xs">
