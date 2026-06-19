@@ -20,7 +20,7 @@ deploy:
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
   variables:
-    DEPLOY_PATH: /opt/contract_flow
+    DEPLOY_PATH: /root/contract_flow
   before_script:
     - apk add --no-cache openssh-client rsync
     - mkdir -p ~/.ssh && chmod 700 ~/.ssh
