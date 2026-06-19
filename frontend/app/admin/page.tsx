@@ -19,6 +19,7 @@ import {
 } from "@/components/icons";
 import { ADMIN_NAV } from "@/components/navConfig";
 import { api, logout } from "@/lib/api";
+import { copyText } from "@/lib/clipboard";
 
 const NAV = ADMIN_NAV;
 
@@ -404,7 +405,7 @@ function BusinessDetailModal({ detail, onClose, flash }: any) {
   const pass = detail.owner_password;
 
   function copy(text: string, what: string) {
-    navigator.clipboard?.writeText(text).then(() => flash(`${what} nusxalandi.`));
+    copyText(text).then((ok) => flash(ok ? `${what} nusxalandi.` : "Nusxalab bo'lmadi"));
   }
 
   return (

@@ -58,10 +58,17 @@ export default function SignPage({ params }: { params: { token: string } }) {
     if (!signature) return setErr("Iltimos, imzo qo'ying");
     setBusy(true);
     try {
-      await api(`/sign/${token}/submit`, { method: "POST", auth: false, body: { client_name: name, client_phone: phone, client_values: values, signature_image: signature } });
+      // The built-in F.I.O./phone fields are the client_name/client_phone variables
+      const merged = { ...values, client_name: name, client_phone: phone };
+      await api(`/sign/${token}/submit`, { method: "POST", auth: false, body: { client_name: name, client_phone: phone, client_values: merged, signature_image: signature } });
       setStep("done");
     } catch (e: any) { setErr(e.message); } finally { setBusy(false); }
   }
+
+  // F.I.O. and phone are already collected by the built-in fields above —
+  // hide their template variables so they aren't asked twice.
+  const BUILTIN_KEYS = ["client_name", "client_phone"];
+  const extraClientVars = (view?.client_variables || []).filter((v: any) => !BUILTIN_KEYS.includes(v.key));
 
   if (loadErr) return <Shell><div className="card text-center"><p className="text-red-600">{loadErr}</p></div></Shell>;
   if (!view) return <Shell><div className="card animate-pulse text-center text-slate-400">Yuklanmoqda...</div></Shell>;
@@ -100,8 +107,16 @@ export default function SignPage({ params }: { params: { token: string } }) {
             <div><label className="label">F.I.O.</label><input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Familiya Ism" /></div>
             <div><label className="label">Telefon raqam</label><input className="input" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+998..." /></div>
           </div>
-          {view.client_variables.map((v: any) => (
-            <div key={v.key}><label className="label">{v.label}</label><input className="input" value={values[v.key] || ""} onChange={(e) => setValues({ ...values, [v.key]: e.target.value })} /></div>
+          {extraClientVars.map((v: any) => (
+            <div key={v.key}>
+              <label className="label">{v.label}</label>
+              <input
+                type={v.type === "date" ? "date" : "text"}
+                className="input"
+                value={values[v.key] || ""}
+                onChange={(e) => setValues({ ...values, [v.key]: e.target.value })}
+              />
+            </div>
           ))}
 
           <label className="flex items-start gap-2.5 rounded-xl bg-slate-50 p-3 text-sm text-slate-600">

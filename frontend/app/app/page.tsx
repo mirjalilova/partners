@@ -21,6 +21,7 @@ import {
 } from "@/components/icons";
 import { OWNER_NAV } from "@/components/navConfig";
 import { API_URL, api, logout } from "@/lib/api";
+import { copyText } from "@/lib/clipboard";
 
 const NAV = OWNER_NAV;
 
@@ -110,7 +111,7 @@ function ContractsList({ contracts, onChange, flash }: any) {
 
   function copyLink(token: string) {
     const url = `${window.location.origin}/sign/${token}`;
-    navigator.clipboard?.writeText(url).then(() => flash("Havola nusxalandi."));
+    copyText(url).then((ok) => flash(ok ? "Havola nusxalandi." : "Nusxalab bo'lmadi — havolani qo'lda belgilang"));
   }
 
   async function revoke(id: number) {
@@ -238,7 +239,7 @@ function CreateSection({ templates, onCreated, flash, goList }: any) {
           <p className="mt-4 text-sm text-slate-500">Mijoz havolasi:</p>
           <div className="mt-2 flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2">
             <code className="flex-1 break-all text-sm text-brand-900">{link}</code>
-            <button onClick={() => navigator.clipboard?.writeText(link)} className="btn-outline shrink-0 px-3 py-1.5"><IconCopy width={15} height={15} /> Nusxa</button>
+            <button onClick={() => copyText(link).then((ok) => flash(ok ? "Havola nusxalandi." : "Nusxalab bo'lmadi — qo'lda belgilang"))} className="btn-outline shrink-0 px-3 py-1.5"><IconCopy width={15} height={15} /> Nusxa</button>
           </div>
           <div className="mt-5 flex gap-2">
             <button onClick={() => { setLink(""); setSelected(null); setValues({}); setClient({ client_name: "", client_phone: "" }); }} className="btn-outline">Yana yaratish</button>
@@ -272,7 +273,12 @@ function CreateSection({ templates, onCreated, flash, goList }: any) {
               {ownerVars.map((v: any) => (
                 <div key={v.key}>
                   <label className="label">{v.label}</label>
-                  <input className="input" value={values[v.key] || ""} onChange={(e) => setValues({ ...values, [v.key]: e.target.value })} />
+                  <input
+                    type={v.type === "date" ? "date" : v.type === "number" ? "number" : "text"}
+                    className="input"
+                    value={values[v.key] || ""}
+                    onChange={(e) => setValues({ ...values, [v.key]: e.target.value })}
+                  />
                 </div>
               ))}
               {ownerVars.length === 0 && <p className="text-sm text-slate-400">Bu shablonda siz to'ldiradigan maydon yo'q.</p>}
