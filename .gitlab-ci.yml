@@ -27,8 +27,15 @@ deploy:
     - '[ -n "$SERVER_HOST" ] || { echo "ERROR: set the SERVER_HOST variable in Settings > CI/CD > Variables"; exit 1; }'
     - '[ -n "$SERVER_USER" ] || { echo "ERROR: set the SERVER_USER variable in Settings > CI/CD > Variables"; exit 1; }'
     - mkdir -p ~/.ssh && chmod 700 ~/.ssh
-    # Supports SSH_PRIVATE_KEY as a File-type variable (path) or a regular variable (content)
-    - if [ -f "$SSH_PRIVATE_KEY" ]; then cp "$SSH_PRIVATE_KEY" ~/.ssh/id_ed25519; else printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519; fi
+    # Accepts SSH_PRIVATE_KEY as: File-type (path), raw PEM (contains BEGIN), or base64-encoded
+    - |
+      if [ -f "$SSH_PRIVATE_KEY" ]; then
+        cp "$SSH_PRIVATE_KEY" ~/.ssh/id_ed25519
+      elif printf '%s' "$SSH_PRIVATE_KEY" | grep -q 'BEGIN'; then
+        printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+      else
+        printf '%s' "$SSH_PRIVATE_KEY" | base64 -d > ~/.ssh/id_ed25519
+      fi
     - chmod 600 ~/.ssh/id_ed25519
     - '[ -s ~/.ssh/id_ed25519 ] || { echo "ERROR: SSH_PRIVATE_KEY is empty — set it as a File-type variable"; exit 1; }'
     - ssh-keyscan -H "$SERVER_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
