@@ -16,22 +16,22 @@ class Settings(BaseSettings):
 
     # Auth
     secret_key: str = "CHANGE_ME_IN_PRODUCTION"
-    access_token_expire_minutes: int = 60 * 24  # 1 kun
+    access_token_expire_minutes: int = 60 * 24  # 1 day
     algorithm: str = "HS256"
 
-    # Encryption (mijoz ma'lumotlari uchun) — Fernet key (base64, 32 byte)
+    # Encryption (for client data) — Fernet key (base64, 32 bytes)
     encryption_key: str = "5PdQ36R_heVD_YdHvTrsGHZGkfwAjU_AcX-_7bpNuIw="
 
-    # Storage (lokal disk; keyin S3)
+    # Storage (local disk; S3 later)
     storage_dir: str = "/data/storage"
 
-    # Mock OTP — dev rejimida kod log/responsega chiqadi
+    # Mock OTP — in dev mode the code is printed to the log/response
     otp_mock: bool = True
 
-    # Frontend (havola yaratish uchun)
+    # Frontend (for generating links)
     frontend_base_url: str = "http://localhost:3000"
 
-    # QR verifikatsiya sahifasi (QR ichidagi URL). Prod'da verify.contractapp.uz
+    # QR verification page (URL inside the QR). In prod: verify.contractapp.uz
     verify_base_url: str = "http://localhost:3000/verify"
 
 

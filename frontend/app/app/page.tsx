@@ -309,7 +309,7 @@ function SignatureSection({ flash }: any) {
     <>
       <PageHeader title="Imzo va muhr" subtitle="Mijoz imzolagandan keyin shartnomani tasdiqlasangiz, shu imzo va muhr qo'yiladi." />
       <div className="grid gap-5 md:grid-cols-2">
-        {/* Imzo */}
+        {/* Signature */}
         <div className="card">
           <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-700">
             <IconSignature width={18} height={18} className="text-brand" /> Imzo
@@ -333,7 +333,7 @@ function SignatureSection({ flash }: any) {
           )}
         </div>
 
-        {/* Muhr */}
+        {/* Stamp */}
         <div className="card">
           <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-700">
             <IconStamp width={18} height={18} className="text-brand" /> Muhr (shtamp)

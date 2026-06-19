@@ -1,4 +1,4 @@
-"""Ochiq verifikatsiya (QR skan qilinganda) — login talab qilinmaydi."""
+"""Public verification (when the QR is scanned) — no login required."""
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse
 from sqlalchemy import select
@@ -25,7 +25,7 @@ def _get(db: Session, public_id: str) -> Contract:
 
 @router.get("/{public_id}", response_model=VerificationResult)
 def verify(public_id: str, request: Request, db: Session = Depends(get_db)) -> VerificationResult:
-    """Contract ID, status, hash va bekor qilinmaganligini tekshiradi."""
+    """Checks the Contract ID, status, hash, and that it has not been revoked."""
     contract = _get(db, public_id)
     log_action(db, contract.id, "qr_verified", request)
 
@@ -37,13 +37,13 @@ def verify(public_id: str, request: Request, db: Session = Depends(get_db)) -> V
         )
     )
 
-    # Tekshiruvlar
+    # Checks
     if contract.status == ContractStatus.revoked:
         return VerificationResult(valid=False, status=contract.status, reason="Shartnoma bekor qilingan", public_id=public_id)
     if contract.status != ContractStatus.completed:
         return VerificationResult(valid=False, status=contract.status, reason="Shartnoma hali tasdiqlanmagan", public_id=public_id)
 
-    # Hash mosligini tekshirish (PDF o'zgartirilmaganmi)
+    # Verify the hash matches (whether the PDF was altered)
     hash_match = bool(
         contract.pdf_sha256 and contract.pdf_path and storage.exists(contract.pdf_path)
         and sha256_file(contract.pdf_path) == contract.pdf_sha256
@@ -69,7 +69,7 @@ def verify(public_id: str, request: Request, db: Session = Depends(get_db)) -> V
 
 @router.get("/{public_id}/audit", response_model=list[AuditEntry])
 def audit_report(public_id: str, db: Session = Depends(get_db)) -> list[AuditLog]:
-    """O'zgartirib bo'lmaydigan audit trail (dalil sifatida)."""
+    """Immutable audit trail (as evidence)."""
     contract = _get(db, public_id)
     return list(
         db.scalars(
@@ -80,7 +80,7 @@ def audit_report(public_id: str, db: Session = Depends(get_db)) -> list[AuditLog
 
 @router.get("/{public_id}/pdf")
 def public_pdf(public_id: str, db: Session = Depends(get_db)) -> FileResponse:
-    """Tasdiqlangan PDF — QR orqali ochiq ko'rish."""
+    """Approved PDF — public viewing via the QR."""
     contract = _get(db, public_id)
     if not contract.pdf_path or not storage.exists(contract.pdf_path):
         raise HTTPException(status_code=404, detail="PDF topilmadi")

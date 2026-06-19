@@ -1,28 +1,28 @@
-"""Yuklangan .docx ichidan {{o'zgaruvchi}} larni aniqlash (docxtpl jinja undeclared)."""
+"""Detect {{variable}}s inside an uploaded .docx (docxtpl jinja undeclared)."""
 import re
 
 from docxtpl import DocxTemplate
 
-# {{ key }} yoki {{key}} ko'rinishidagi oddiy o'zgaruvchilar
+# Simple variables of the form {{ key }} or {{key}}
 _VAR_RE = re.compile(r"{{\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*}}")
 
 
 def extract_variables(docx_path: str) -> list[dict]:
-    """Shablondagi noyob o'zgaruvchilarni meta bilan qaytaradi.
+    """Returns the unique variables in the template with their meta.
 
-    filled_by: client_ bilan boshlansa -> mijoz to'ldiradi, aks holda owner.
+    filled_by: if it starts with client_ -> the client fills it in, otherwise owner.
     """
     keys: list[str] = []
     try:
         doc = DocxTemplate(docx_path)
-        # docxtpl jinja o'zgaruvchilarini aniqlaydi
+        # docxtpl detects the jinja variables
         declared = doc.get_undeclared_template_variables()
         keys = sorted(declared)
     except Exception:
         keys = []
 
     if not keys:
-        # Fallback: matnni regex bilan skanerlash
+        # Fallback: scan the text with regex
         from docx import Document
 
         document = Document(docx_path)

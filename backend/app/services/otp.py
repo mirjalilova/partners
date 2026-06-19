@@ -1,13 +1,13 @@
-"""OTP / SMS — abstract interfeys.
+"""OTP / SMS — abstract interface.
 
-MVP'da MockSmsProvider ishlatiladi (kod log/responsega chiqadi).
-Keyin EskizProvider yoki PlayMobileProvider qo'shib, faqat shu joyni almashtiriladi.
+In the MVP, MockSmsProvider is used (the code is printed to the log/response).
+Later, add an EskizProvider or PlayMobileProvider and only this spot is swapped out.
 """
 from abc import ABC, abstractmethod
 
 from app.core.config import settings
 
-# In-memory OTP do'koni (MVP). Productionda Redis/TTL bo'ladi.
+# In-memory OTP store (MVP). In production this will be Redis/TTL.
 _otp_store: dict[str, str] = {}
 
 
@@ -17,20 +17,20 @@ class SmsProvider(ABC):
 
 
 class MockSmsProvider(SmsProvider):
-    """SMS yubormaydi — kodni log qiladi (dev uchun)."""
+    """Does not send SMS — logs the code (for dev)."""
 
     def send(self, phone: str, message: str) -> None:
         print(f"[MOCK SMS] -> {phone}: {message}")
 
 
 def get_sms_provider() -> SmsProvider:
-    # Keyin: if not settings.otp_mock: return EskizProvider(...)
+    # Later: if not settings.otp_mock: return EskizProvider(...)
     return MockSmsProvider()
 
 
 def generate_and_send_otp(phone: str) -> str | None:
-    """Kod yaratadi, saqlaydi, yuboradi. Mock rejimda kodni qaytaradi (dev qulayligi)."""
-    # Deterministik bo'lmagan kod kerak; sodda usul (MVP):
+    """Generates, stores, and sends a code. In mock mode it returns the code (dev convenience)."""
+    # A non-deterministic code is needed; a simple approach (MVP):
     code = str(abs(hash(phone)) % 900000 + 100000)
     _otp_store[phone] = code
     get_sms_provider().send(phone, f"Contract Flow tasdiqlash kodi: {code}")
@@ -42,5 +42,5 @@ def verify_otp(phone: str, code: str) -> bool:
     if expected and expected == code:
         _otp_store.pop(phone, None)
         return True
-    # Dev qulayligi: mock rejimda 000000 har doim ishlaydi
+    # Dev convenience: in mock mode 000000 always works
     return settings.otp_mock and code == "000000"

@@ -1,4 +1,4 @@
-"""QR kod va hujjat hash xizmati."""
+"""QR code and document hash service."""
 import base64
 import hashlib
 import io
@@ -7,7 +7,7 @@ import qrcode
 
 
 def generate_qr_data_url(text: str) -> str:
-    """Berilgan matn (URL) uchun QR kod yaratib, data URL (base64 PNG) qaytaradi."""
+    """Generates a QR code for the given text (URL) and returns a data URL (base64 PNG)."""
     qr = qrcode.QRCode(version=1, box_size=8, border=2)
     qr.add_data(text)
     qr.make(fit=True)
@@ -19,7 +19,7 @@ def generate_qr_data_url(text: str) -> str:
 
 
 def sha256_file(path: str) -> str:
-    """Fayl uchun SHA-256 hash (hex)."""
+    """SHA-256 hash (hex) for a file."""
     h = hashlib.sha256()
     with open(path, "rb") as f:
         for chunk in iter(lambda: f.read(8192), b""):

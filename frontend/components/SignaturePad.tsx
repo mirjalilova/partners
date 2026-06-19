@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 
-/** Mobil + sichqoncha bilan ishlaydigan canvas imzo paneli. */
+/** Canvas signature pad that works with mobile touch and mouse. */
 export default function SignaturePad({ onChange }: { onChange: (dataUrl: string | null) => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drawing = useRef(false);

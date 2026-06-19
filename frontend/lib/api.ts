@@ -2,7 +2,7 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1
 
 type Role = "admin" | "owner";
 
-/** Joriy panel (URL) bo'yicha rolni aniqlaydi — admin va owner alohida sessiyalar. */
+/** Determines the role based on the current panel (URL) — admin and owner have separate sessions. */
 function roleFromPath(): Role | null {
   if (typeof window === "undefined") return null;
   const p = window.location.pathname;

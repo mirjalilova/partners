@@ -1,4 +1,4 @@
-"""Kategoriyalar — admin (yurist) boshqaradi, shablonlarga tanlanadi."""
+"""Categories — managed by the admin (lawyer), selected for templates."""
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session

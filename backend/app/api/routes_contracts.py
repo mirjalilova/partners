@@ -1,4 +1,4 @@
-"""Business Owner: shablon tanlab shartnoma yaratadi, havola oladi, tasdiqlaydi."""
+"""Business Owner: selects a template to create a contract, gets a link, confirms."""
 import secrets
 from datetime import datetime, timezone
 
@@ -32,7 +32,7 @@ router = APIRouter(prefix="/contracts", tags=["contracts"])
 def create_contract(
     body: ContractCreate, db: Session = Depends(get_db), owner: User = Depends(require_owner)
 ) -> ContractLinkOut:
-    """BO shablon tanlaydi, shartlarni kiritadi -> mijoz uchun maxsus havola yaratiladi."""
+    """The BO selects a template, enters the terms -> a dedicated link is created for the client."""
     template = db.get(Template, body.template_id)
     if not template or template.business_id != owner.business_id:
         raise HTTPException(status_code=404, detail="Shablon topilmadi")
@@ -50,9 +50,9 @@ def create_contract(
         status=ContractStatus.sent,
     )
     db.add(contract)
-    db.flush()  # id olish uchun
+    db.flush()  # to obtain the id
 
-    # Contract ID — CT-YIL-000123
+    # Contract ID — CT-YEAR-000123
     contract.public_id = f"CT-{datetime.now(timezone.utc).year}-{contract.id:06d}"
     db.commit()
     db.refresh(contract)
@@ -68,7 +68,7 @@ def create_contract(
 def list_contracts(
     db: Session = Depends(get_db), user: User = Depends(get_current_user)
 ) -> list[Contract]:
-    """Owner o'z kabinetidagi shartnomalar; admin uchun /admin/contracts bor."""
+    """Contracts in the owner's own cabinet; for admin there is /admin/contracts."""
     stmt = select(Contract).order_by(Contract.id.desc())
     if user.role == UserRole.owner:
         stmt = stmt.where(Contract.business_id == user.business_id)
@@ -85,14 +85,14 @@ def confirm_contract(
     db: Session = Depends(get_db),
     owner: User = Depends(require_owner),
 ) -> Contract:
-    """Mijoz imzolagach BO PIN/SMS bilan tasdiqlaydi -> imzo+muhr qo'yiladi, PDF yaratiladi."""
+    """After the client signs, the BO confirms with PIN/SMS -> signature+seal applied, PDF generated."""
     contract = db.get(Contract, contract_id)
     if not contract or contract.business_id != owner.business_id:
         raise HTTPException(status_code=404, detail="Shartnoma topilmadi")
     if contract.status != ContractStatus.client_signed:
         raise HTTPException(status_code=400, detail="Mijoz hali imzolamagan")
 
-    # PIN/SMS tasdiqlash (mock: 000000 yoki owner telefoniga yuborilgan kod)
+    # PIN/SMS confirmation (mock: 000000 or the code sent to the owner's phone)
     if not verify_otp(owner.phone or owner.email or "owner", body.code):
         raise HTTPException(status_code=400, detail="Tasdiqlash kodi noto'g'ri")
 
@@ -103,7 +103,7 @@ def confirm_contract(
         )
     )
 
-    # BO imzosini saqlash
+    # Save the BO's signature
     db.add(
         Signature(
             contract_id=contract.id,
@@ -112,7 +112,7 @@ def confirm_contract(
         )
     )
 
-    # PDF kontekstini yig'ish: BO qiymatlari + mijoz qiymatlari
+    # Assemble the PDF context: BO values + client values
     from app.core.crypto import decrypt_dict
 
     context: dict = {}
@@ -120,7 +120,7 @@ def confirm_contract(
     context.update(decrypt_dict(contract.client_data_encrypted))
     context["client_name"] = contract.client_name or ""
 
-    # Imzo + muhr bloki (hujjat oxiriga avtomatik qo'shiladi)
+    # Signature + seal block (automatically appended to the end of the document)
     signatures = {
         "client_name": contract.client_name or "",
         "client_signature": client_sig.signature_image if client_sig else None,
@@ -129,7 +129,7 @@ def confirm_contract(
         "owner_seal": seal.seal_image if seal else None,
     }
 
-    # QR — verifikatsiya URL (Contract ID bilan)
+    # QR — verification URL (with the Contract ID)
     verify_url = f"{settings.verify_base_url}/{contract.public_id}"
     verification = {
         "qr": generate_qr_data_url(verify_url),
@@ -140,13 +140,13 @@ def confirm_contract(
 
     template = db.get(Template, contract.template_id)
     if template.content:
-        # Asosiy usul — qo'lda yaratilgan HTML shablon (QR + imzolar bilan)
+        # Main method — manually created HTML template (with QR + signatures)
         pdf_path = render_html_contract_pdf(template.content, context, signatures, verification)
     else:
-        # Eski usul — .docx fayl
+        # Legacy method — .docx file
         pdf_path = render_contract_pdf(template.docx_file_path, context)
 
-    # Hujjat hashini hisoblash (haqiqiylikni tekshirish uchun)
+    # Compute the document hash (for authenticity verification)
     contract.pdf_path = pdf_path
     contract.pdf_sha256 = sha256_file(pdf_path)
     contract.status = ContractStatus.completed
@@ -176,7 +176,7 @@ def download_pdf(
 def revoke_contract(
     contract_id: int, request: Request, db: Session = Depends(get_db), owner: User = Depends(require_owner)
 ) -> Contract:
-    """Shartnomani bekor qilish — verifikatsiya VERIFICATION FAILED bo'ladi."""
+    """Revoke the contract — verification becomes VERIFICATION FAILED."""
     contract = db.get(Contract, contract_id)
     if not contract or contract.business_id != owner.business_id:
         raise HTTPException(status_code=404, detail="Shartnoma topilmadi")
@@ -188,10 +188,10 @@ def revoke_contract(
     return contract
 
 
-# ---------- BO imzo + muhr (oldindan saqlash) ----------
+# ---------- BO signature + seal (save in advance) ----------
 @router.get("/seal/me", dependencies=[Depends(require_owner)])
 def get_seal(db: Session = Depends(get_db), owner: User = Depends(require_owner)) -> dict:
-    """Business Owner'ning saqlangan imzo va muhrini qaytaradi (frontda ko'rsatish uchun)."""
+    """Returns the Business Owner's saved signature and seal (for display on the frontend)."""
     seal = db.scalar(select(BusinessSeal).where(BusinessSeal.business_id == owner.business_id))
     return {
         "signature_image": seal.signature_image if seal else None,
@@ -203,7 +203,7 @@ def get_seal(db: Session = Depends(get_db), owner: User = Depends(require_owner)
 def upsert_seal(
     body: SealUpsert, db: Session = Depends(get_db), owner: User = Depends(require_owner)
 ) -> dict:
-    """Business Owner imzo va muhrini oldindan saqlaydi."""
+    """The Business Owner saves their signature and seal in advance."""
     seal = db.scalar(select(BusinessSeal).where(BusinessSeal.business_id == owner.business_id))
     if not seal:
         seal = BusinessSeal(business_id=owner.business_id)

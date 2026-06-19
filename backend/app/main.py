@@ -16,21 +16,42 @@ from app.core.security import hash_password
 from app.db.base import Base
 from app.db.session import SessionLocal, engine
 from app.models.enums import UserRole
-from app.models.models import User  # noqa: F401  (modellarni ro'yxatga olish uchun)
+from app.models.models import User  # noqa: F401  (to register the models)
 
 app = FastAPI(title=settings.project_name, version="0.1.0")
 
+# CORS — restricted to the frontend origin (PUBLIC_BASE_URL in production)
+_cors_origins = [settings.frontend_base_url]
+if settings.debug:
+    _cors_origins += ["http://localhost:3000", "http://127.0.0.1:3000"]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # MVP; productionda frontend domeniga cheklanadi
+    allow_origins=list(set(_cors_origins)),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
+_DEV_SECRET = "CHANGE_ME_IN_PRODUCTION"
+_DEV_ENC_KEY = "5PdQ36R_heVD_YdHvTrsGHZGkfwAjU_AcX-_7bpNuIw="
+
+
+def _check_prod_secrets() -> None:
+    """Block startup in production (DEBUG=false) when default secrets are still in use."""
+    if settings.debug:
+        return
+    bad = []
+    if settings.secret_key in (_DEV_SECRET, ""):
+        bad.append("SECRET_KEY")
+    if settings.encryption_key == _DEV_ENC_KEY:
+        bad.append("ENCRYPTION_KEY")
+    if bad:
+        raise RuntimeError(f"Set these secrets via env in production: {', '.join(bad)}")
+
 
 def _seed_admin() -> None:
-    """Dastlabki admin (yurist) foydalanuvchisini yaratadi: admin@contract.flow / admin123."""
+    """Creates the initial admin (lawyer) user: admin@contract.flow / admin123."""
     with SessionLocal() as db:
         if not db.scalar(select(User).where(User.role == UserRole.admin)):
             db.add(
@@ -45,7 +66,7 @@ def _seed_admin() -> None:
 
 
 def _migrate() -> None:
-    """MVP uchun yengil migratsiya — mavjud jadvalga yangi ustunlarni qo'shadi (idempotent)."""
+    """Lightweight migration for the MVP — adds new columns to existing tables (idempotent)."""
     from sqlalchemy import text
 
     cols = [
@@ -67,14 +88,15 @@ def _migrate() -> None:
         for sql in cols:
             conn.execute(text(sql))
 
-    # Enum'ga yangi qiymat qo'shish (transaction tashqarisida)
+    # Add a new value to the enum (outside a transaction)
     with engine.connect().execution_options(isolation_level="AUTOCOMMIT") as conn:
         conn.execute(text("ALTER TYPE contractstatus ADD VALUE IF NOT EXISTS 'revoked'"))
 
 
 @app.on_event("startup")
 def on_startup() -> None:
-    # MVP: jadvallarni avtomatik yaratamiz (Alembic migratsiyalari ham mavjud)
+    _check_prod_secrets()
+    # MVP: auto-create tables (Alembic migrations also available)
     Base.metadata.create_all(bind=engine)
     _migrate()
     _seed_admin()

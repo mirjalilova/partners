@@ -32,7 +32,7 @@ def _login(db: Session, email: str, password: str) -> Token:
 
 @router.post("/login", response_model=Token)
 def login(body: LoginRequest, db: Session = Depends(get_db)) -> Token:
-    """Admin (yurist) va Business Owner uchun JWT login."""
+    """JWT login for Admin (lawyer) and Business Owner."""
     return _login(db, body.email, body.password)
 
 
@@ -40,7 +40,7 @@ def login(body: LoginRequest, db: Session = Depends(get_db)) -> Token:
 def login_form(
     form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)
 ) -> Token:
-    """OpenAPI 'Authorize' tugmasi uchun (username = email)."""
+    """For the OpenAPI 'Authorize' button (username = email)."""
     return _login(db, form.username, form.password)
 
 
@@ -53,7 +53,7 @@ def me(user: User = Depends(get_current_user)) -> User:
 def update_me(
     body: ProfileUpdate, db: Session = Depends(get_db), user: User = Depends(get_current_user)
 ) -> User:
-    """O'z profilini tahrirlash (ism, telefon, lavozim)."""
+    """Edit own profile (name, phone, position)."""
     if body.full_name is not None:
         user.full_name = body.full_name
     if body.phone is not None:
@@ -69,13 +69,13 @@ def update_me(
 def change_password(
     body: PasswordChange, db: Session = Depends(get_db), user: User = Depends(get_current_user)
 ) -> dict:
-    """Foydalanuvchi o'z parolini o'zgartiradi."""
+    """The user changes their own password."""
     if not verify_password(body.current_password, user.password_hash):
         raise HTTPException(status_code=400, detail="Joriy parol noto'g'ri")
     if len(body.new_password) < 4:
         raise HTTPException(status_code=400, detail="Yangi parol kamida 4 belgi bo'lsin")
     user.password_hash = hash_password(body.new_password)
-    # owner uchun shifrlangan nusxa ham yangilanadi (admin ko'rishi uchun)
+    # the encrypted copy is also updated for owner (for the admin to view)
     from app.core.crypto import encrypt_str
 
     user.password_enc = encrypt_str(body.new_password)

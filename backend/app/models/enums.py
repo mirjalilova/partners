@@ -2,8 +2,8 @@ import enum
 
 
 class UserRole(str, enum.Enum):
-    admin = "admin"          # Yurist — shablon yaratadi, hammasini kuzatadi
-    owner = "owner"          # Business Owner — shablon tanlaydi, havola yuboradi, tasdiqlaydi
+    admin = "admin"          # Lawyer — creates templates, monitors everything
+    owner = "owner"          # Business Owner — selects a template, sends a link, confirms
 
 
 class TemplateStatus(str, enum.Enum):
@@ -13,13 +13,13 @@ class TemplateStatus(str, enum.Enum):
 
 
 class ContractStatus(str, enum.Enum):
-    draft = "draft"                   # BO yaratdi, havola hali ochilmagan
-    sent = "sent"                     # havola yaratildi/yuborildi
-    viewed = "viewed"                 # mijoz havolani ochdi
-    client_signed = "client_signed"   # mijoz imzoladi (SIGNED)
-    owner_confirmed = "owner_confirmed"  # BO tasdiqladi (imzo+muhr qo'yildi)
-    completed = "completed"           # APPROVED — final PDF + hash + QR tayyor (ACTIVE)
-    revoked = "revoked"               # bekor qilingan
+    draft = "draft"                   # BO created it, link not yet opened
+    sent = "sent"                     # link created/sent
+    viewed = "viewed"                 # client opened the link
+    client_signed = "client_signed"   # client signed (SIGNED)
+    owner_confirmed = "owner_confirmed"  # BO confirmed (signature+seal applied)
+    completed = "completed"           # APPROVED — final PDF + hash + QR ready (ACTIVE)
+    revoked = "revoked"               # revoked
 
 
 class SignerRole(str, enum.Enum):

@@ -5,7 +5,7 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        // Professional legal palette — chuqur navy + slate neytrallar
+        // Professional legal palette — deep navy + slate neutrals
         brand: {
           50: "#eef2f7",
           100: "#dde6f1",
@@ -20,7 +20,7 @@ const config: Config = {
           DEFAULT: "#1e2e49",
         },
         accent: {
-          DEFAULT: "#c9a227", // nozik oltin — legal/rasmiy urg'u
+          DEFAULT: "#c9a227", // subtle gold — legal/formal accent
           soft: "#f3ecd2",
         },
       },

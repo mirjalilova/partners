@@ -1,4 +1,4 @@
-"""Mijoz maxfiy ma'lumotlarini (pasport va h.k.) shifrlash — Fernet (AES)."""
+"""Encrypt client confidential data (passport, etc.) — Fernet (AES)."""
 import json
 
 from cryptography.fernet import Fernet

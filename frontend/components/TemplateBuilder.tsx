@@ -37,7 +37,7 @@ export default function TemplateBuilder({ businesses, categories = [], onSaved, 
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
 
-  // custom maydon formasi
+  // custom field form
   const [cf, setCf] = useState<{ label: string; type: Field["type"]; filled_by: Field["filled_by"] }>({ label: "", type: "text", filled_by: "owner" });
 
   const allFields = useMemo(() => [...OWNER_FIELDS, ...CLIENT_FIELDS, ...custom], [custom]);
@@ -95,7 +95,7 @@ export default function TemplateBuilder({ businesses, categories = [], onSaved, 
 
   return (
     <div className="grid gap-5 lg:grid-cols-[1fr_320px]">
-      {/* Chap — editor */}
+      {/* Left — editor */}
       <div className="space-y-4">
         <div className="card grid gap-3 sm:grid-cols-3">
           <div className="sm:col-span-1">
@@ -136,7 +136,7 @@ export default function TemplateBuilder({ businesses, categories = [], onSaved, 
         </div>
       </div>
 
-      {/* O'ng — maydon palitrasi */}
+      {/* Right — field palette */}
       <aside className="space-y-4">
         <div className="card p-4">
           <p className="kicker mb-2">Maydonni bosib qo'shing</p>

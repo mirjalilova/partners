@@ -1,4 +1,4 @@
-"""Shablonlar konstruktori (Admin/Yurist): .docx yuklash + o'zgaruvchilarni belgilash."""
+"""Template builder (Admin/Lawyer): .docx upload + marking variables."""
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -18,7 +18,7 @@ router = APIRouter(prefix="/templates", tags=["templates"])
 def create_from_builder(
     body: TemplateBuilderCreate, db: Session = Depends(get_db), admin: User = Depends(require_admin)
 ) -> Template:
-    """Qo'lda yaratilgan shablon (HTML matn + o'zgaruvchilar) — fayl yuklamasdan."""
+    """A manually created template (HTML text + variables) — without uploading a file."""
     if not db.get(Business, body.business_id):
         raise HTTPException(status_code=404, detail="Biznes topilmadi")
 
@@ -46,7 +46,7 @@ async def upload_template(
     db: Session = Depends(get_db),
     admin: User = Depends(require_admin),
 ) -> Template:
-    """.docx yuklaydi, ichidagi {{o'zgaruvchi}} larni avtomatik aniqlaydi."""
+    """Uploads a .docx and automatically detects the {{variable}}s inside it."""
     if not db.get(Business, business_id):
         raise HTTPException(status_code=404, detail="Biznes topilmadi")
     if not file.filename or not file.filename.lower().endswith(".docx"):
@@ -75,7 +75,7 @@ async def upload_template(
 def update_variables(
     template_id: int, variables: list[dict], db: Session = Depends(get_db)
 ) -> Template:
-    """Admin aniqlangan o'zgaruvchilarni tahrirlaydi (label/type/filled_by)."""
+    """The admin edits the detected variables (label/type/filled_by)."""
     template = db.get(Template, template_id)
     if not template:
         raise HTTPException(status_code=404, detail="Shablon topilmadi")
@@ -89,7 +89,7 @@ def update_variables(
 def list_templates(
     db: Session = Depends(get_db), user: User = Depends(get_current_user)
 ) -> list[Template]:
-    """Admin hammasini, Owner faqat o'z biznesinikini ko'radi."""
+    """The admin sees all; the owner sees only their own business's."""
     stmt = select(Template).order_by(Template.id.desc())
     if user.role == UserRole.owner:
         stmt = stmt.where(Template.business_id == user.business_id)

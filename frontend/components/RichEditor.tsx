@@ -3,9 +3,9 @@ import { forwardRef, useImperativeHandle, useRef } from "react";
 
 export type RichEditorHandle = {
   insertVariable: (key: string, label: string) => void;
-  /** HTML matn — variable chiplar {{key}} ga aylantiriladi */
+  /** HTML text — variable chips are converted to {{key}} */
   getHTML: () => string;
-  /** Hozir matnda ishlatilgan o'zgaruvchi kalitlari */
+  /** Variable keys currently used in the text */
   getUsedKeys: () => string[];
   setHTML: (html: string) => void;
 };
@@ -47,7 +47,7 @@ const RichEditor = forwardRef<RichEditorHandle, { placeholder?: string }>(functi
     insertVariable(key, label) {
       const el = editorRef.current!;
       el.focus();
-      // saqlangan kursor pozitsiyasini tiklash
+      // restore the saved cursor position
       const sel = window.getSelection()!;
       if (savedRange.current) {
         sel.removeAllRanges();

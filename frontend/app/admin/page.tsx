@@ -390,7 +390,7 @@ function TemplatesSection({ businesses, templates, categories, onUploaded, flash
   );
 }
 
-/** {{key}} larni preview'da ajratib ko'rsatadi */
+/** Highlights {{key}} placeholders in the preview */
 function highlightVars(html: string): string {
   return html.replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, '<span class="cf-var">$1</span>');
 }
@@ -421,7 +421,7 @@ function BusinessDetailModal({ detail, onClose, flash }: any) {
         <DetailRow label="Email" value={detail.owner_email} onCopy={() => copy(detail.owner_email, "Email")} mono />
         <DetailRow label="Telefon" value={detail.owner_phone || "—"} onCopy={detail.owner_phone ? () => copy(detail.owner_phone, "Telefon") : undefined} />
         <DetailRow label="Lavozim" value={detail.owner_position || "—"} />
-        {/* Parol — faqat yangi (shifrlangan) hisoblarda ko'rinadi */}
+        {/* Password — only visible for new (encrypted) accounts */}
         {pass && (
           <div className="flex items-center gap-2">
             <span className="w-24 shrink-0 text-sm text-slate-500">Parol</span>

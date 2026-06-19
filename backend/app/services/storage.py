@@ -1,4 +1,4 @@
-"""Fayl saqlash — lokal disk. Abstract: keyin S3'ga almashtirish oson."""
+"""File storage — local disk. Abstract: easy to swap to S3 later."""
 import os
 import uuid
 from pathlib import Path

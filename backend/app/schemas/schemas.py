@@ -41,7 +41,7 @@ class PasswordChange(BaseModel):
     new_password: str
 
 
-# ---------- Business (admin yaratadi) ----------
+# ---------- Business (created by admin) ----------
 class BusinessCreate(BaseModel):
     name: str
     owner_full_name: str
@@ -66,7 +66,7 @@ class BusinessDetailOut(BaseModel):
     owner_email: str | None = None
     owner_phone: str | None = None
     owner_position: str | None = None
-    owner_password: str | None = None     # shifrdan ochilgan (admin ko'rishi uchun)
+    owner_password: str | None = None     # decrypted (for the admin to view)
     templates_count: int = 0
     contracts_count: int = 0
 
@@ -95,7 +95,7 @@ class TemplateBuilderCreate(BaseModel):
     business_id: int
     title: str
     category: str | None = None
-    content: str  # HTML matn, {{key}} placeholderlar bilan
+    content: str  # HTML text, with {{key}} placeholders
     variables: list[VariableMeta]
 
 
@@ -114,7 +114,7 @@ class TemplateOut(BaseModel):
 # ---------- Contract ----------
 class ContractCreate(BaseModel):
     template_id: int
-    variable_values: dict  # BO kiritgan owner-tomon o'zgaruvchilari
+    variable_values: dict  # owner-side variables entered by the BO
     client_name: str | None = None
     client_phone: str | None = None
 
@@ -142,11 +142,11 @@ class ContractLinkOut(BaseModel):
     client_url: str
 
 
-# ---------- Verifikatsiya (ochiq) ----------
+# ---------- Verification (public) ----------
 class VerificationResult(BaseModel):
     valid: bool
     status: ContractStatus
-    reason: str | None = None          # muvaffaqiyatsiz bo'lsa sabab
+    reason: str | None = None          # reason if it failed
     public_id: str | None = None
     company: str | None = None
     approved_at: datetime | None = None
@@ -169,15 +169,15 @@ class ClientContractView(BaseModel):
     contract_id: int
     template_title: str
     status: ContractStatus
-    client_variables: list[VariableMeta]  # mijoz to'ldirishi kerak bo'lganlari
-    owner_values: dict                    # BO oldindan kiritganlari (preview uchun)
+    client_variables: list[VariableMeta]  # the ones the client must fill in
+    owner_values: dict                    # the ones the BO pre-entered (for preview)
 
 
 class ClientSubmit(BaseModel):
     client_name: str
     client_phone: str
-    client_values: dict          # mijoz tomon o'zgaruvchilari (pasport va h.k.)
-    signature_image: str         # canvas imzo (data URL)
+    client_values: dict          # client-side variables (passport, etc.)
+    signature_image: str         # canvas signature (data URL)
 
 
 class OtpRequest(BaseModel):
@@ -191,7 +191,7 @@ class OtpVerify(BaseModel):
 
 # ---------- Owner confirmation ----------
 class OwnerConfirm(BaseModel):
-    code: str  # PIN/SMS tasdiqlash kodi
+    code: str  # PIN/SMS confirmation code
 
 
 class SealUpsert(BaseModel):

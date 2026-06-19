@@ -5,7 +5,7 @@ from app.models.models import AuditLog
 
 
 def log_action(db: Session, contract_id: int, action: str, request: Request | None) -> None:
-    """Audit trail: har bir muhim harakat IP/qurilma bilan saqlanadi (yuridik talab)."""
+    """Audit trail: every important action is saved with IP/device (legal requirement)."""
     ip = ua = None
     if request is not None:
         ip = request.client.host if request.client else None

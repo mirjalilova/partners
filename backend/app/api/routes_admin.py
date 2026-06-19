@@ -1,4 +1,4 @@
-"""Admin (Yurist) paneli: biznes profillari + barcha shartnomalar monitoringi."""
+"""Admin (Lawyer) panel: business profiles + monitoring of all contracts."""
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -21,13 +21,13 @@ router = APIRouter(prefix="/admin", tags=["admin"])
 
 @router.post("/businesses", response_model=BusinessOut, dependencies=[Depends(require_admin)])
 def create_business(body: BusinessCreate, db: Session = Depends(get_db)) -> Business:
-    """Har bir biznes uchun profil + Business Owner foydalanuvchisini yaratadi."""
+    """Creates a profile + Business Owner user for each business."""
     if db.scalar(select(User).where(User.email == body.owner_email)):
         raise HTTPException(status_code=400, detail="Bu email allaqachon mavjud")
 
     business = Business(name=body.name)
     db.add(business)
-    db.flush()  # business.id olish uchun
+    db.flush()  # to obtain business.id
 
     owner = User(
         full_name=body.owner_full_name,
@@ -82,5 +82,5 @@ def business_detail(business_id: int, db: Session = Depends(get_db)) -> Business
 
 @router.get("/contracts", response_model=list[ContractOut], dependencies=[Depends(require_admin)])
 def list_all_contracts(db: Session = Depends(get_db)) -> list[Contract]:
-    """Admin barcha shartnomalarni real vaqt rejimida kuzatadi."""
+    """The admin monitors all contracts in real time."""
     return list(db.scalars(select(Contract).order_by(Contract.id.desc())))

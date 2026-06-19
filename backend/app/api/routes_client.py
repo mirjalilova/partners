@@ -1,4 +1,4 @@
-"""Mijoz portali (login yo'q) — havola token orqali ishlaydi."""
+"""Client portal (no login) — works via a link token."""
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -30,7 +30,7 @@ def _get_contract_by_token(db: Session, token: str) -> Contract:
 
 @router.get("/{token}", response_model=ClientContractView)
 def view_contract(token: str, request: Request, db: Session = Depends(get_db)) -> ClientContractView:
-    """Mijoz havolani ochadi -> shartnoma ko'rinadi, status 'viewed' bo'ladi."""
+    """The client opens the link -> the contract is shown, status becomes 'viewed'."""
     contract = _get_contract_by_token(db, token)
     template = db.get(Template, contract.template_id)
 
@@ -51,10 +51,10 @@ def view_contract(token: str, request: Request, db: Session = Depends(get_db)) -
 
 @router.post("/{token}/otp/request")
 def request_otp(token: str, body: OtpRequest, db: Session = Depends(get_db)) -> dict:
-    """Mijoz telefon raqamiga OTP yuborish (mock: kod responsega chiqadi)."""
+    """Send an OTP to the client's phone number (mock: the code is returned in the response)."""
     _get_contract_by_token(db, token)
     code = generate_and_send_otp(body.phone)
-    return {"sent": True, "mock_code": code}  # productionda mock_code olib tashlanadi
+    return {"sent": True, "mock_code": code}  # mock_code is removed in production
 
 
 @router.post("/{token}/otp/verify")
@@ -69,12 +69,12 @@ def verify_phone(token: str, body: OtpVerify, db: Session = Depends(get_db)) -> 
 def submit_and_sign(
     token: str, body: ClientSubmit, request: Request, db: Session = Depends(get_db)
 ) -> ClientContractView:
-    """Mijoz ma'lumot kiritadi + canvas imzo qo'yadi. (OTP avval tasdiqlangan bo'lishi kerak.)"""
+    """The client enters data + signs on the canvas. (OTP must have been verified first.)"""
     contract = _get_contract_by_token(db, token)
     if contract.status in (ContractStatus.client_signed, ContractStatus.owner_confirmed, ContractStatus.completed):
         raise HTTPException(status_code=400, detail="Shartnoma allaqachon imzolangan")
 
-    # Maxfiy ma'lumotlar shifrlanib saqlanadi
+    # Confidential data is stored encrypted
     contract.client_name = body.client_name
     contract.client_phone = body.client_phone
     contract.client_data_encrypted = encrypt_dict(body.client_values)
