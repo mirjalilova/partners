@@ -53,13 +53,20 @@ def me(user: User = Depends(get_current_user)) -> User:
 def update_me(
     body: ProfileUpdate, db: Session = Depends(get_db), user: User = Depends(get_current_user)
 ) -> User:
-    """Edit own profile (name, phone, position)."""
+    """Edit own profile (name, phone, position, email)."""
     if body.full_name is not None:
         user.full_name = body.full_name
     if body.phone is not None:
         user.phone = body.phone or None
     if body.position is not None:
         user.position = body.position or None
+    if body.email is not None and body.email != user.email:
+        new_email = body.email.strip()
+        if not new_email:
+            raise HTTPException(status_code=400, detail="Email bo'sh bo'lmasin")
+        if db.scalar(select(User).where(User.email == new_email, User.id != user.id)):
+            raise HTTPException(status_code=400, detail="Bu email allaqachon band")
+        user.email = new_email
     db.commit()
     db.refresh(user)
     return user

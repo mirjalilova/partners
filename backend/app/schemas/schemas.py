@@ -34,6 +34,7 @@ class ProfileUpdate(BaseModel):
     full_name: str | None = None
     phone: str | None = None
     position: str | None = None
+    email: str | None = None
 
 
 class PasswordChange(BaseModel):

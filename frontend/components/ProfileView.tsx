@@ -14,7 +14,7 @@ export default function ProfileView({ role }: { role: "admin" | "owner" }) {
   const roleLabel = role === "admin" ? "Yurist / Admin" : "Business Owner";
 
   const [me, setMe] = useState<any>(null);
-  const [form, setForm] = useState({ full_name: "", phone: "", position: "" });
+  const [form, setForm] = useState({ full_name: "", phone: "", position: "", email: "" });
   const [pw, setPw] = useState({ current_password: "", new_password: "" });
   const [toast, setToast] = useState("");
   const [err, setErr] = useState("");
@@ -23,7 +23,7 @@ export default function ProfileView({ role }: { role: "admin" | "owner" }) {
     try {
       const m = await api("/auth/me");
       setMe(m);
-      setForm({ full_name: m.full_name || "", phone: m.phone || "", position: m.position || "" });
+      setForm({ full_name: m.full_name || "", phone: m.phone || "", position: m.position || "", email: m.email || "" });
     } catch {
       router.push(`${base}/login`);
     }
@@ -85,7 +85,7 @@ export default function ProfileView({ role }: { role: "admin" | "owner" }) {
           <div><label className="label">F.I.O.</label><input className="input" value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} /></div>
           <div><label className="label">Telefon</label><input className="input" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="+998..." /></div>
           <div><label className="label">Lavozim</label><input className="input" value={form.position} onChange={(e) => setForm({ ...form, position: e.target.value })} placeholder="masalan: Direktor" /></div>
-          <div><label className="label">Email</label><input className="input bg-slate-50 text-slate-400" value={me?.email || ""} disabled /></div>
+          <div><label className="label">Email</label><input type="email" className="input" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /><p className="hint">Email — login uchun ishlatiladi. O'zgartirsangiz, yangi email bilan kirasiz.</p></div>
           <button className="btn-primary w-full">Saqlash</button>
         </form>
 
