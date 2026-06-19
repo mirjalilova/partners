@@ -108,6 +108,11 @@ function ContractsList({ contracts, onChange, flash }: any) {
     }
   }
 
+  function copyLink(token: string) {
+    const url = `${window.location.origin}/sign/${token}`;
+    navigator.clipboard?.writeText(url).then(() => flash("Havola nusxalandi."));
+  }
+
   async function revoke(id: number) {
     if (!window.confirm("Shartnomani bekor qilasizmi? Bu qaytarilmaydi.")) return;
     try {
@@ -136,6 +141,20 @@ function ContractsList({ contracts, onChange, flash }: any) {
             </div>
             <StatusBadge status={c.status} />
           </div>
+
+          {(c.status === "sent" || c.status === "viewed") && (
+            <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+              <p className="mb-2 text-xs text-slate-500">Mijoz havolasi — mijozga yuboring (yoki o'zingiz ochib imzolang):</p>
+              <div className="flex flex-wrap gap-2">
+                <button onClick={() => copyLink(c.link_token)} className="btn-outline px-3 py-1.5 text-xs">
+                  <IconCopy width={14} height={14} /> Havolani nusxalash
+                </button>
+                <a href={`/sign/${c.link_token}`} target="_blank" className="btn-outline px-3 py-1.5 text-xs">
+                  <IconLink width={14} height={14} /> Ochish
+                </a>
+              </div>
+            </div>
+          )}
 
           {c.status === "client_signed" && (
             <div className="mt-4 rounded-xl bg-violet-50/60 p-3">
