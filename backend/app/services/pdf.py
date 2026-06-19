@@ -24,9 +24,9 @@ _jinja_env = Environment(autoescape=select_autoescape(["html", "xml"]))
 _DATA_IMG_RE = re.compile(r"^data:image/(png|jpeg|jpg|gif);base64,[A-Za-z0-9+/=\s]+$")
 
 
-def _safe_img(src: str | None, alt: str) -> str:
+def _safe_img(src: str | None, alt: str, width: int) -> str:
     if src and _DATA_IMG_RE.match(src):
-        return f'<img src="{src}" alt="{alt}"/>'
+        return f'<img src="{src}" alt="{alt}" width="{width}"/>'
     return ""
 
 
@@ -35,23 +35,24 @@ def _safe_img(src: str | None, alt: str) -> str:
 _HTML_HEAD = """<!DOCTYPE html>
 <html lang="uz"><head><meta charset="utf-8">
 <style>
+  /* Neutralize any styling carried over from pasted content (dark backgrounds, etc.) */
+  * { background-color: transparent !important; color: #111 !important;
+      font-family: "Liberation Serif", "Times New Roman", serif !important; }
   @page { size: A4; margin: 2.2cm 2cm; }
-  body { font-family: "Liberation Serif", "Times New Roman", serif; font-size: 12pt;
-          line-height: 1.5; color: #111; }
+  body { font-size: 12pt; line-height: 1.5; }
   h1 { font-size: 18pt; text-align: center; margin-bottom: 4pt; }
   h2 { font-size: 14pt; }
   p { margin: 6pt 0; }
-  table { border-collapse: collapse; width: 100%; }
-  td, th { border: 1px solid #999; padding: 4pt 6pt; }
-  .cf-sign-row { display: flex; justify-content: space-between; margin-top: 40pt; }
-  .cf-sign-box { width: 45%; text-align: center; }
-  .cf-sign-box img { max-height: 90px; max-width: 100%; }
-  .cf-verify { margin-top: 36pt; border-top: 1.5px solid #1e2e49; padding-top: 10pt;
-                display: flex; align-items: center; gap: 14pt; }
-  .cf-verify img { width: 96px; height: 96px; }
-  .cf-verify .meta { font-size: 10pt; color: #333; }
-  .cf-verify .cid { font-size: 13pt; font-weight: bold; color: #1e2e49; }
-  .cf-verify .code { font-size: 12pt; letter-spacing: 2px; }
+  /* content tables get borders; signature/verify tables don't */
+  table.cf-data td, table.cf-data th { border: 1px solid #999; padding: 4pt 6pt; }
+  .cf-sign-table { width: 100%; margin-top: 36pt; }
+  .cf-sign-table td { width: 50%; text-align: center; vertical-align: top; padding: 0 10pt; border: none; }
+  .cf-sig-line { border-top: 1px solid #333; margin-top: 4pt; padding-top: 3pt; font-size: 11pt; }
+  .cf-verify-table { width: 100%; margin-top: 26pt; }
+  .cf-verify-table td { border: none; vertical-align: middle; padding: 0; }
+  .cf-cid { font-size: 13pt; font-weight: bold; }
+  .cf-code { font-size: 12pt; letter-spacing: 1px; }
+  .cf-note { font-size: 9.5pt; }
 </style></head>
 <body>"""
 _HTML_TAIL = "</body></html>"
@@ -68,30 +69,31 @@ def _html_to_pdf(html_path: str, out_dir: str) -> str:
 
 
 def _signatures_block(sig: dict) -> str:
-    """Append the client and business-owner signature + seal to the document end."""
-    def box(title: str, name: str, signature: str | None, seal: str | None) -> str:
-        imgs = _safe_img(signature, "signature") + _safe_img(seal, "seal")
+    """Append the client and business-owner signature + seal as a 2-column table."""
+    def cell(title: str, name: str, signature: str | None, seal: str | None) -> str:
+        imgs = _safe_img(signature, "signature", 150) + _safe_img(seal, "seal", 110)
         return (
-            f'<div class="cf-sign-box"><b>{html.escape(title)}</b><div>{imgs}</div>'
-            f'<div style="border-top:1px solid #333;margin-top:6pt;padding-top:4pt">{html.escape(name)}</div></div>'
+            f'<td><b>{html.escape(title)}</b><br/><br/>{imgs}'
+            f'<div class="cf-sig-line">{html.escape(name)}</div></td>'
         )
 
-    client = box("Mijoz", sig.get("client_name", ""), sig.get("client_signature"), None)
-    owner = box("Biznes egasi", sig.get("owner_name", ""), sig.get("owner_signature"), sig.get("owner_seal"))
-    return f'<div class="cf-sign-row">{client}{owner}</div>'
+    client = cell("Mijoz", sig.get("client_name", ""), sig.get("client_signature"), None)
+    owner = cell("Biznes egasi", sig.get("owner_name", ""), sig.get("owner_signature"), sig.get("owner_seal"))
+    return f'<table class="cf-sign-table"><tr>{client}{owner}</tr></table>'
 
 
 def _verification_block(v: dict) -> str:
     """QR + Contract ID + Verification Code — the document authenticity mark."""
     return (
-        '<div class="cf-verify">'
-        f'{_safe_img(v["qr"], "QR")}'
-        '<div class="meta">'
-        f'<div class="cid">Contract ID: {html.escape(v["public_id"])}</div>'
-        f'<div class="code">Verification Code: {html.escape(v["code"])}</div>'
-        f'<div>Mazkur hujjat haqiqiyligini QR kod yoki Verification Code orqali '
+        '<hr style="margin-top:26pt"/>'
+        '<table class="cf-verify-table"><tr>'
+        f'<td style="width:120px">{_safe_img(v["qr"], "QR", 110)}</td>'
+        '<td style="padding-left:14pt">'
+        f'<div class="cf-cid">Contract ID: {html.escape(v["public_id"])}</div>'
+        f'<div class="cf-code">Verification Code: {html.escape(v["code"])}</div>'
+        f'<div class="cf-note">Mazkur hujjat haqiqiyligini QR kod yoki Verification Code orqali '
         f'<b>{html.escape(v["url"])}</b> manzilida tekshirish mumkin.</div>'
-        "</div></div>"
+        "</td></tr></table>"
     )
 
 

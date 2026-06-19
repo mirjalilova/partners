@@ -81,6 +81,14 @@ const RichEditor = forwardRef<RichEditorHandle, { placeholder?: string }>(functi
         const key = node.getAttribute("data-key") || "";
         node.replaceWith(document.createTextNode(`{{${key}}}`));
       });
+      // Strip foreign styling (e.g. from pasted content) so the PDF stays clean
+      clone.querySelectorAll("*").forEach((el) => {
+        el.removeAttribute("style");
+        el.removeAttribute("class");
+        el.removeAttribute("color");
+        el.removeAttribute("bgcolor");
+        el.removeAttribute("face");
+      });
       return clone.innerHTML;
     },
     getUsedKeys() {
@@ -122,6 +130,12 @@ const RichEditor = forwardRef<RichEditorHandle, { placeholder?: string }>(functi
         onKeyUp={saveSelection}
         onMouseUp={saveSelection}
         onBlur={saveSelection}
+        onPaste={(e) => {
+          // Paste as plain text — strips foreign formatting (e.g. dark code-block styling)
+          e.preventDefault();
+          const text = e.clipboardData.getData("text/plain");
+          document.execCommand("insertText", false, text);
+        }}
       />
     </div>
   );
