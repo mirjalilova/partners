@@ -35,14 +35,21 @@ def _safe_img(src: str | None, alt: str, width: int) -> str:
 _HTML_HEAD = """<!DOCTYPE html>
 <html lang="uz"><head><meta charset="utf-8">
 <style>
-  /* Neutralize any styling carried over from pasted content (dark backgrounds, etc.) */
-  * { background-color: transparent !important; color: #111 !important;
-      font-family: "Liberation Serif", "Times New Roman", serif !important; }
+  /* Only neutralize backgrounds (avoid dark blocks); keep the author's text color/bold/align. */
+  * { background-color: transparent !important; }
   @page { size: A4; margin: 2.2cm 2cm; }
-  body { font-size: 12pt; line-height: 1.5; }
-  h1 { font-size: 18pt; text-align: center; margin-bottom: 4pt; }
-  h2 { font-size: 14pt; }
-  p { margin: 6pt 0; }
+  body { font-size: 12pt; line-height: 1.5; color: #111;
+         font-family: "Liberation Serif", "Times New Roman", serif; }
+  h1 { font-size: 18pt; font-weight: bold; margin: 0 0 6pt; }
+  h2 { font-size: 14pt; font-weight: bold; margin: 8pt 0 4pt; }
+  h3 { font-size: 12.5pt; font-weight: bold; margin: 6pt 0 3pt; }
+  p { margin: 6pt 0; min-height: 1em; }
+  b, strong { font-weight: bold; }
+  i, em { font-style: italic; }
+  u { text-decoration: underline; }
+  ul { list-style: disc; margin: 6pt 0 6pt 20pt; }
+  ol { list-style: decimal; margin: 6pt 0 6pt 20pt; }
+  li { margin: 2pt 0; }
   /* content tables get borders; signature/verify tables don't */
   table.cf-data td, table.cf-data th { border: 1px solid #999; padding: 4pt 6pt; }
   .cf-sign-table { width: 100%; margin-top: 36pt; }
@@ -80,6 +87,23 @@ def _signatures_block(sig: dict) -> str:
     client = cell("Mijoz", sig.get("client_name", ""), sig.get("client_signature"), None)
     owner = cell("Biznes egasi", sig.get("owner_name", ""), sig.get("owner_signature"), sig.get("owner_seal"))
     return f'<table class="cf-sign-table"><tr>{client}{owner}</tr></table>'
+
+
+def format_iso_dates(d: dict) -> dict:
+    """ISO date values (yyyy-mm-dd) -> dd/mm/yyyy for the contract text."""
+    out: dict = {}
+    for k, v in (d or {}).items():
+        if isinstance(v, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", v):
+            y, m, day = v.split("-")
+            out[k] = f"{day}/{m}/{y}"
+        else:
+            out[k] = v
+    return out
+
+
+def render_filled_html(content_html: str, context: dict) -> str:
+    """Substitute variables into the template HTML (for on-screen preview, no signatures/QR)."""
+    return _jinja_env.from_string(content_html).render(**context)
 
 
 def _verification_block(v: dict) -> str:

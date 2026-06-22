@@ -10,7 +10,9 @@ from app.db.session import get_db
 from app.models.enums import ContractStatus, SignerRole
 from app.models.models import Contract, Signature, Template
 from app.schemas.schemas import (
+    AccessCheck,
     ClientContractView,
+    ClientPreview,
     ClientSubmit,
     OtpRequest,
     OtpVerify,
@@ -28,25 +30,72 @@ def _get_contract_by_token(db: Session, token: str) -> Contract:
     return contract
 
 
+def _full_view(contract, template, status) -> ClientContractView:
+    client_vars = [v for v in (template.variables or []) if v.get("filled_by") == "client"]
+    return ClientContractView(
+        contract_id=contract.id,
+        template_title=template.title,
+        status=status,
+        client_variables=client_vars,
+        owner_values=contract.variable_values or {},
+        needs_code=False,
+    )
+
+
 @router.get("/{token}", response_model=ClientContractView)
 def view_contract(token: str, request: Request, db: Session = Depends(get_db)) -> ClientContractView:
-    """The client opens the link -> the contract is shown, status becomes 'viewed'."""
+    """The client opens the link. If an access code is set, only the title is shown until verified."""
     contract = _get_contract_by_token(db, token)
     template = db.get(Template, contract.template_id)
+
+    # If the owner set an access code, do not reveal the contract yet
+    if contract.access_code:
+        return ClientContractView(
+            contract_id=contract.id,
+            template_title=template.title,
+            status=contract.status,
+            client_variables=[],
+            owner_values={},
+            needs_code=True,
+        )
 
     if contract.status == ContractStatus.sent:
         contract.status = ContractStatus.viewed
         db.commit()
         log_action(db, contract.id, "viewed", request)
+    return _full_view(contract, template, contract.status)
 
-    client_vars = [v for v in (template.variables or []) if v.get("filled_by") == "client"]
-    return ClientContractView(
-        contract_id=contract.id,
-        template_title=template.title,
-        status=contract.status,
-        client_variables=client_vars,
-        owner_values=contract.variable_values or {},
-    )
+
+@router.post("/{token}/access", response_model=ClientContractView)
+def check_access(token: str, body: AccessCheck, request: Request, db: Session = Depends(get_db)) -> ClientContractView:
+    """Verify the owner-set access code, then reveal the contract."""
+    contract = _get_contract_by_token(db, token)
+    if not contract.access_code or body.code.strip() != contract.access_code:
+        raise HTTPException(status_code=400, detail="Kirish kodi noto'g'ri")
+    template = db.get(Template, contract.template_id)
+    if contract.status == ContractStatus.sent:
+        contract.status = ContractStatus.viewed
+        db.commit()
+        log_action(db, contract.id, "viewed", request)
+    return _full_view(contract, template, contract.status)
+
+
+@router.post("/{token}/preview")
+def preview_contract(token: str, body: ClientPreview, db: Session = Depends(get_db)) -> dict:
+    """Render the contract with the client's entered data — so they see what they sign."""
+    from app.services.pdf import format_iso_dates, render_filled_html
+
+    contract = _get_contract_by_token(db, token)
+    template = db.get(Template, contract.template_id)
+    if not template.content:
+        return {"html": "<p>Bu shablon faylga asoslangan — oldindan ko'rib bo'lmaydi.</p>"}
+    ctx: dict = {}
+    ctx.update(format_iso_dates(contract.variable_values or {}))
+    merged_client = dict(body.client_values or {})
+    merged_client["client_name"] = body.client_name or ""
+    merged_client["client_phone"] = body.client_phone or ""
+    ctx.update(format_iso_dates(merged_client))
+    return {"html": render_filled_html(template.content, ctx)}
 
 
 @router.post("/{token}/otp/request")

@@ -6,12 +6,14 @@ import DashboardShell, { PageHeader } from "@/components/DashboardShell";
 import { IconCheckCircle, IconShield } from "@/components/icons";
 import { ADMIN_NAV, OWNER_NAV } from "@/components/navConfig";
 import { api, logout } from "@/lib/api";
+import { useI18n } from "@/lib/i18n";
 
 export default function ProfileView({ role }: { role: "admin" | "owner" }) {
+  const { t } = useI18n();
   const router = useRouter();
   const base = role === "admin" ? "/admin" : "/app";
   const nav = role === "admin" ? ADMIN_NAV : OWNER_NAV;
-  const roleLabel = role === "admin" ? "Yurist / Admin" : "Business Owner";
+  const roleLabel = t(role === "admin" ? "role.admin" : "role.owner");
 
   const [me, setMe] = useState<any>(null);
   const [form, setForm] = useState({ full_name: "", phone: "", position: "", email: "" });
@@ -37,7 +39,7 @@ export default function ProfileView({ role }: { role: "admin" | "owner" }) {
     try {
       await api("/auth/me", { method: "PATCH", body: form });
       load();
-      flash("Profil saqlandi.");
+      flash(t("misc.profile.savedToast"));
     } catch (e: any) { flash(e.message); }
   }
 
@@ -47,7 +49,7 @@ export default function ProfileView({ role }: { role: "admin" | "owner" }) {
     try {
       await api("/auth/change-password", { method: "POST", body: pw });
       setPw({ current_password: "", new_password: "" });
-      flash("Parol o'zgartirildi.");
+      flash(t("misc.profile.passwordChangedToast"));
     } catch (e: any) { setErr(e.message); }
   }
 
@@ -68,7 +70,7 @@ export default function ProfileView({ role }: { role: "admin" | "owner" }) {
         </div>
       )}
 
-      <PageHeader title="Profil" subtitle="Shaxsiy ma'lumotlaringiz va xavfsizlik." />
+      <PageHeader title={t("misc.profile.title")} subtitle={t("misc.profile.subtitle")} />
 
       <div className="card mb-6 flex items-center gap-4">
         <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-brand text-xl font-bold text-white">{initials}</span>
@@ -81,20 +83,20 @@ export default function ProfileView({ role }: { role: "admin" | "owner" }) {
 
       <div className="grid gap-6 md:grid-cols-2">
         <form onSubmit={saveProfile} className="card space-y-3">
-          <h2 className="font-semibold text-brand-900">Profil ma'lumotlari</h2>
-          <div><label className="label">F.I.O.</label><input className="input" value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} /></div>
-          <div><label className="label">Telefon</label><input className="input" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="+998..." /></div>
-          <div><label className="label">Lavozim</label><input className="input" value={form.position} onChange={(e) => setForm({ ...form, position: e.target.value })} placeholder="masalan: Direktor" /></div>
-          <div><label className="label">Email</label><input type="email" className="input" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /><p className="hint">Email — login uchun ishlatiladi. O'zgartirsangiz, yangi email bilan kirasiz.</p></div>
-          <button className="btn-primary w-full">Saqlash</button>
+          <h2 className="font-semibold text-brand-900">{t("misc.profile.infoHeading")}</h2>
+          <div><label className="label">{t("misc.profile.fullName")}</label><input className="input" value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} /></div>
+          <div><label className="label">{t("misc.profile.phone")}</label><input className="input" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="+998..." /></div>
+          <div><label className="label">{t("misc.profile.position")}</label><input className="input" value={form.position} onChange={(e) => setForm({ ...form, position: e.target.value })} placeholder={t("misc.profile.positionPlaceholder")} /></div>
+          <div><label className="label">{t("misc.profile.email")}</label><input type="email" className="input" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /><p className="hint">{t("misc.profile.emailHint")}</p></div>
+          <button className="btn-primary w-full">{t("misc.profile.save")}</button>
         </form>
 
         <form onSubmit={changePassword} className="card space-y-3">
-          <h2 className="flex items-center gap-2 font-semibold text-brand-900"><IconShield width={18} height={18} className="text-brand" /> Parolni o'zgartirish</h2>
-          <div><label className="label">Joriy parol</label><input type="password" className="input" value={pw.current_password} onChange={(e) => setPw({ ...pw, current_password: e.target.value })} required /></div>
-          <div><label className="label">Yangi parol</label><input type="password" className="input" value={pw.new_password} onChange={(e) => setPw({ ...pw, new_password: e.target.value })} required /></div>
+          <h2 className="flex items-center gap-2 font-semibold text-brand-900"><IconShield width={18} height={18} className="text-brand" /> {t("misc.profile.changePassword")}</h2>
+          <div><label className="label">{t("misc.profile.currentPassword")}</label><input type="password" className="input" value={pw.current_password} onChange={(e) => setPw({ ...pw, current_password: e.target.value })} required /></div>
+          <div><label className="label">{t("misc.profile.newPassword")}</label><input type="password" className="input" value={pw.new_password} onChange={(e) => setPw({ ...pw, new_password: e.target.value })} required /></div>
           {err && <p className="text-sm text-red-600">{err}</p>}
-          <button className="btn-outline w-full">O'zgartirish</button>
+          <button className="btn-outline w-full">{t("misc.profile.changeBtn")}</button>
         </form>
       </div>
     </DashboardShell>

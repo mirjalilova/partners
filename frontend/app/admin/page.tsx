@@ -9,21 +9,23 @@ import {
   IconBuilding,
   IconCheckCircle,
   IconCopy,
+  IconEdit,
   IconEye,
   IconFile,
   IconPlus,
   IconShield,
-  IconTag,
-  IconTrash,
   IconUsers,
 } from "@/components/icons";
 import { ADMIN_NAV } from "@/components/navConfig";
-import { api, logout } from "@/lib/api";
+import { API_URL, api, logout } from "@/lib/api";
 import { copyText } from "@/lib/clipboard";
+import { fmtDateTime } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 
 const NAV = ADMIN_NAV;
 
 export default function AdminDashboard() {
+  const { t } = useI18n();
   const router = useRouter();
   const [active, setActive] = useState(() =>
     typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("tab") || "overview" : "overview"
@@ -31,7 +33,6 @@ export default function AdminDashboard() {
   const [businesses, setBusinesses] = useState<any[]>([]);
   const [contracts, setContracts] = useState<any[]>([]);
   const [templates, setTemplates] = useState<any[]>([]);
-  const [categories, setCategories] = useState<any[]>([]);
   const [toast, setToast] = useState("");
 
   async function load() {
@@ -39,7 +40,6 @@ export default function AdminDashboard() {
       setBusinesses(await api("/admin/businesses"));
       setContracts(await api("/admin/contracts"));
       setTemplates(await api("/templates"));
-      setCategories(await api("/categories"));
     } catch (e: any) {
       if (String(e.message).includes("401") || String(e.message).includes("Avtorizatsiya")) router.push("/admin/login");
     }
@@ -65,300 +65,459 @@ export default function AdminDashboard() {
 
       {active === "overview" && (
         <>
-          <PageHeader title="Boshqaruv paneli" subtitle="Tizimning umumiy holati va so'nggi faollik." />
+          <PageHeader title={t("admin.overview.title")} subtitle={t("admin.overview.subtitle")} />
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <StatCard label="Bizneslar" value={businesses.length} Icon={IconBuilding} tone="brand" onClick={() => setActive("businesses")} />
-            <StatCard label="Shablonlar" value={templates.length} Icon={IconFile} tone="violet" onClick={() => setActive("templates")} />
-            <StatCard label="Jami shartnomalar" value={contracts.length} Icon={IconUsers} tone="amber" onClick={() => setActive("contracts")} />
-            <StatCard label="Yakunlangan" value={completed} Icon={IconCheckCircle} tone="emerald" onClick={() => setActive("contracts")} />
+            <StatCard label={t("admin.stat.partners")} value={businesses.length} Icon={IconBuilding} tone="brand" onClick={() => setActive("businesses")} />
+            <StatCard label={t("admin.stat.templates")} value={templates.length} Icon={IconFile} tone="violet" onClick={() => setActive("businesses")} />
+            <StatCard label={t("admin.stat.totalContracts")} value={contracts.length} Icon={IconUsers} tone="amber" onClick={() => setActive("contracts")} />
+            <StatCard label={t("admin.stat.completed")} value={completed} Icon={IconCheckCircle} tone="emerald" onClick={() => setActive("contracts")} />
           </div>
           <div className="mt-6">
-            <h2 className="mb-3 text-sm font-semibold text-slate-700">So'nggi shartnomalar</h2>
-            <ContractsTable contracts={contracts.slice(0, 5)} />
+            <h2 className="mb-3 text-sm font-semibold text-slate-700">{t("admin.overview.recentContracts")}</h2>
+            <ContractsTable contracts={contracts.slice(0, 5)} flash={flash} />
           </div>
         </>
       )}
 
       {active === "businesses" && (
-        <BusinessesSection businesses={businesses} onCreated={() => { load(); flash("Biznes profili yaratildi."); }} flash={flash} />
-      )}
-
-      {active === "categories" && (
-        <CategoriesSection categories={categories} onChange={load} flash={flash} />
-      )}
-
-      {active === "templates" && (
-        <TemplatesSection businesses={businesses} templates={templates} categories={categories} onUploaded={() => { load(); }} flash={flash} />
+        <PartnersSection businesses={businesses} templates={templates} contracts={contracts} onChange={load} flash={flash} />
       )}
 
       {active === "contracts" && (
         <>
-          <PageHeader title="Barcha shartnomalar" subtitle="Real vaqt rejimida monitoring." />
-          <ContractsTable contracts={contracts} />
+          <PageHeader title={t("admin.contracts.title")} subtitle={t("admin.contracts.subtitle")} />
+          <ContractsTable contracts={contracts} flash={flash} />
         </>
       )}
     </DashboardShell>
   );
 }
 
-function ContractsTable({ contracts }: { contracts: any[] }) {
+function ContractsTable({ contracts, flash }: { contracts: any[]; flash?: (m: string) => void }) {
+  const { t } = useI18n();
+  const [detailId, setDetailId] = useState<number | null>(null);
   if (contracts.length === 0)
-    return <EmptyState Icon={IconUsers} title="Shartnomalar yo'q" subtitle="Business Owner shartnoma yaratganda shu yerda ko'rinadi." />;
+    return <EmptyState Icon={IconUsers} title={t("admin.contracts.empty")} subtitle={t("admin.contracts.emptySub")} />;
   return (
-    <div className="panel overflow-hidden">
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="border-b border-slate-200 bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
-            <th className="px-5 py-3">Contract ID</th>
-            <th className="px-5 py-3">Mijoz</th>
-            <th className="px-5 py-3">Telefon</th>
-            <th className="px-5 py-3">Holat</th>
-            <th className="px-5 py-3"></th>
-          </tr>
-        </thead>
-        <tbody>
-          {contracts.map((c) => (
-            <tr key={c.id} className="border-b border-slate-100 last:border-0 hover:bg-slate-50/60">
-              <td className="px-5 py-3.5 font-mono text-sm font-medium text-brand-900">{c.public_id || `#${c.id}`}</td>
-              <td className="px-5 py-3.5 font-medium text-slate-800">{c.client_name || "—"}</td>
-              <td className="px-5 py-3.5 text-slate-500">{c.client_phone || "—"}</td>
-              <td className="px-5 py-3.5"><StatusBadge status={c.status} /></td>
-              <td className="px-5 py-3.5">
-                {c.public_id && (
-                  <div className="flex items-center justify-end gap-3">
-                    <a href={`/verify/${c.public_id}`} target="_blank" className="text-xs font-medium text-brand hover:underline">Verify</a>
-                    <a href={`/verify/${c.public_id}/audit`} target="_blank" className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-brand hover:underline">
-                      <IconShield width={13} height={13} /> Audit log
-                    </a>
-                  </div>
-                )}
-              </td>
+    <>
+      <div className="panel overflow-hidden">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b border-slate-200 bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+              <th className="px-5 py-3">{t("admin.table.contractId")}</th>
+              <th className="px-5 py-3">{t("admin.table.client")}</th>
+              <th className="px-5 py-3">{t("admin.table.phone")}</th>
+              <th className="px-5 py-3">{t("admin.table.status")}</th>
+              <th className="px-5 py-3"></th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {contracts.map((c) => (
+              <tr key={c.id} onClick={() => setDetailId(c.id)} className="cursor-pointer border-b border-slate-100 last:border-0 transition hover:bg-slate-50">
+                <td className="px-5 py-3.5 font-mono text-sm font-medium text-brand-900">{c.public_id || `#${c.id}`}</td>
+                <td className="px-5 py-3.5 font-medium text-slate-800">{c.client_name || "—"}</td>
+                <td className="px-5 py-3.5 text-slate-500">{c.client_phone || "—"}</td>
+                <td className="px-5 py-3.5"><StatusBadge status={c.status} /></td>
+                <td className="px-5 py-3.5 text-right text-xs font-medium text-brand">{t("admin.table.details")}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {detailId !== null && <ContractDetailModal contractId={detailId} onClose={() => setDetailId(null)} flash={flash} />}
+    </>
+  );
+}
+
+const CONTRACT_STEPS = [
+  { key: "draft", tkey: "admin.step.draft" },
+  { key: "sent", tkey: "admin.step.sent" },
+  { key: "viewed", tkey: "admin.step.viewed" },
+  { key: "client_signed", tkey: "admin.step.clientSigned" },
+  { key: "owner_confirmed", tkey: "admin.step.ownerConfirmed" },
+  { key: "completed", tkey: "admin.step.completed" },
+];
+const AUDIT_KEY: Record<string, string> = {
+  contract_created: "admin.audit.contractCreated",
+  viewed: "admin.audit.viewed",
+  client_signed: "admin.audit.clientSigned",
+  owner_approved: "admin.audit.ownerApproved",
+  owner_confirmed: "admin.audit.ownerConfirmed",
+  pdf_downloaded: "admin.audit.pdfDownloaded",
+  qr_verified: "admin.audit.qrVerified",
+  contract_revoked: "admin.audit.contractRevoked",
+};
+
+function ContractDetailModal({ contractId, onClose, flash }: { contractId: number; onClose: () => void; flash?: (m: string) => void }) {
+  const { t } = useI18n();
+  const [d, setD] = useState<any | null>(null);
+  const [err, setErr] = useState("");
+
+  useEffect(() => {
+    api(`/admin/contracts/${contractId}`).then(setD).catch((e) => setErr(e.message));
+  }, [contractId]);
+
+  const fmt = (dt: string | null) => fmtDateTime(dt);
+  const stepIdx = d ? CONTRACT_STEPS.findIndex((s) => s.key === d.status) : -1;
+  const isRevoked = d?.status === "revoked";
+  const labelOf = (key: string) => (d?.variables || []).find((v: any) => v.key === key)?.label || key;
+
+  function ValueList({ values }: { values: Record<string, any> }) {
+    const entries = Object.entries(values || {}).filter(([, v]) => v !== "" && v != null);
+    if (entries.length === 0) return <p className="text-sm text-slate-400">{t("admin.detail.noData")}</p>;
+    return (
+      <div className="space-y-1.5">
+        {entries.map(([k, v]) => (
+          <div key={k} className="flex justify-between gap-3 text-sm">
+            <span className="text-slate-500">{labelOf(k)}</span>
+            <span className="text-right font-medium text-brand-900">{String(v)}</span>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-brand-900/40 p-4 backdrop-blur-sm" onClick={onClose}>
+      <div className="my-6 w-full max-w-3xl rounded-2xl bg-white shadow-lift" onClick={(e) => e.stopPropagation()}>
+        {!d && !err && <div className="p-10 text-center text-slate-400">{t("admin.detail.loading")}</div>}
+        {err && <div className="p-10 text-center text-red-600">{err}</div>}
+        {d && (
+          <div>
+            {/* Header */}
+            <div className="flex items-start justify-between gap-3 border-b border-slate-100 p-6">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="font-mono text-lg font-bold text-brand-900">{d.public_id || `#${d.id}`}</span>
+                  <StatusBadge status={d.status} />
+                </div>
+                <p className="mt-1 text-sm text-slate-500">{d.template_title} · {d.business_name}</p>
+              </div>
+              <button onClick={onClose} className="btn-ghost px-2 py-1 text-slate-400">✕</button>
+            </div>
+
+            <div className="space-y-6 p-6">
+              {/* Timeline / revoked */}
+              {isRevoked ? (
+                <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                  {t("admin.detail.revokedPre")} <b>{t("admin.detail.revokedBold")}</b>{d.revoked_at ? ` — ${fmt(d.revoked_at)}` : ""}. {t("admin.detail.revokedPost")}
+                </div>
+              ) : (
+                <div className="flex items-center gap-1 overflow-x-auto">
+                  {CONTRACT_STEPS.map((s, i) => (
+                    <div key={s.key} className="flex flex-1 items-center gap-1">
+                      <div className="flex flex-col items-center">
+                        <div className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${i < stepIdx ? "bg-emerald-500 text-white" : i === stepIdx ? "bg-brand text-white" : "bg-slate-200 text-slate-400"}`}>{i < stepIdx ? "✓" : i + 1}</div>
+                        <span className={`mt-1 whitespace-nowrap text-[10px] ${i <= stepIdx ? "font-medium text-brand-900" : "text-slate-400"}`}>{t(s.tkey)}</span>
+                      </div>
+                      {i < CONTRACT_STEPS.length - 1 && <span className={`h-0.5 flex-1 ${i < stepIdx ? "bg-emerald-400" : "bg-slate-200"}`} />}
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Action buttons */}
+              {d.public_id && (
+                <div className="flex flex-wrap gap-2">
+                  {d.has_pdf && <a href={`${API_URL}/verify/${d.public_id}/pdf?code=${d.verification_code || ""}`} target="_blank" className="btn-outline px-3 py-1.5 text-xs"><IconFile width={14} height={14} /> PDF</a>}
+                  <a href={`/verify/${d.public_id}`} target="_blank" className="btn-outline px-3 py-1.5 text-xs"><IconShield width={14} height={14} /> {t("admin.detail.verification")}</a>
+                </div>
+              )}
+
+              {/* Parties */}
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+                  <p className="kicker mb-2">{t("admin.detail.ownerEntered")}</p>
+                  <ValueList values={d.owner_values} />
+                </div>
+                <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+                  <p className="kicker mb-2">{t("admin.detail.client")}</p>
+                  <div className="mb-2 space-y-1.5 border-b border-slate-200 pb-2 text-sm">
+                    <div className="flex justify-between gap-3"><span className="text-slate-500">{t("admin.detail.fio")}</span><span className="font-medium text-brand-900">{d.client_name || "—"}</span></div>
+                    <div className="flex justify-between gap-3"><span className="text-slate-500">{t("admin.detail.phone")}</span><span className="font-medium text-brand-900">{d.client_phone || "—"}</span></div>
+                  </div>
+                  <ValueList values={d.client_values} />
+                </div>
+              </div>
+
+              {/* Signatures */}
+              {(d.client_signature || d.owner_signature || d.owner_seal) && (
+                <div>
+                  <p className="kicker mb-2">{t("admin.detail.signatures")}</p>
+                  <div className="grid gap-4 sm:grid-cols-3">
+                    {d.client_signature && <SignBox label={t("admin.detail.clientSignature")} src={d.client_signature} />}
+                    {d.owner_signature && <SignBox label={t("admin.detail.ownerSignature")} src={d.owner_signature} />}
+                    {d.owner_seal && <SignBox label={t("admin.detail.seal")} src={d.owner_seal} />}
+                  </div>
+                </div>
+              )}
+
+              {/* Authenticity */}
+              <div className="rounded-xl border border-slate-200 p-4">
+                <p className="kicker mb-2">{t("admin.detail.authenticity")}</p>
+                <div className="grid gap-2 text-sm sm:grid-cols-2">
+                  <div className="flex justify-between gap-3"><span className="text-slate-500">{t("admin.detail.contractIdLabel")}</span><span className="font-mono font-medium text-brand-900">{d.public_id || "—"}</span></div>
+                  <div className="flex justify-between gap-3"><span className="text-slate-500">{t("admin.detail.verificationCode")}</span><span className="font-mono font-medium text-brand-900">{d.verification_code || "—"}</span></div>
+                  <div className="flex justify-between gap-3"><span className="text-slate-500">{t("admin.detail.approved")}</span><span className="font-medium text-brand-900">{fmt(d.approved_at)}</span></div>
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-slate-500">SHA-256</span>
+                    {d.pdf_sha256 ? <button onClick={() => copyText(d.pdf_sha256).then((ok) => flash?.(ok ? t("admin.toast.hashCopied") : t("admin.toast.copyFailed")))} className="font-mono text-xs text-brand hover:underline" title={t("admin.detail.copy")}>{d.pdf_sha256.slice(0, 20)}…</button> : <span>—</span>}
+                  </div>
+                </div>
+              </div>
+
+              {/* Audit trail */}
+              <div>
+                <p className="kicker mb-2">{t("admin.detail.auditTrail")} ({d.audit.length})</p>
+                <div className="overflow-hidden rounded-xl border border-slate-200">
+                  <table className="w-full text-sm">
+                    <thead><tr className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500"><th className="px-4 py-2">{t("admin.detail.action")}</th><th className="px-4 py-2">{t("admin.detail.ip")}</th><th className="px-4 py-2">{t("admin.detail.date")}</th></tr></thead>
+                    <tbody>
+                      {d.audit.map((a: any, i: number) => (
+                        <tr key={i} className="border-t border-slate-100">
+                          <td className="px-4 py-2 font-medium text-brand-900">{AUDIT_KEY[a.action] ? t(AUDIT_KEY[a.action]) : a.action}</td>
+                          <td className="px-4 py-2 text-slate-500">{a.ip || "—"}</td>
+                          <td className="px-4 py-2 text-slate-500">{fmt(a.created_at)}</td>
+                        </tr>
+                      ))}
+                      {d.audit.length === 0 && <tr><td colSpan={3} className="px-4 py-3 text-center text-slate-400">{t("admin.detail.noLog")}</td></tr>}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
 
-function BusinessesSection({ businesses, onCreated, flash }: any) {
-  const [open, setOpen] = useState(false);
+function SignBox({ label, src }: { label: string; src: string }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  return (
+    <div className="rounded-xl border border-slate-200 bg-white p-2 text-center">
+      <img src={src} alt={label} className="mx-auto h-24 object-contain" />
+      <p className="mt-1 text-xs text-slate-500">{label}</p>
+    </div>
+  );
+}
+
+function PartnersSection({ businesses, templates, contracts, onChange, flash }: any) {
+  const { t } = useI18n();
+  const [selectedId, setSelectedId] = useState<number | null>(null);
   const [detail, setDetail] = useState<any | null>(null);
+  const [subtab, setSubtab] = useState<"templates" | "contracts">("templates");
+  const [building, setBuilding] = useState(false);
+  const [preview, setPreview] = useState<any | null>(null);
+  const [editTemplate, setEditTemplate] = useState<any | null>(null);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
+  const [editForm, setEditForm] = useState<any>({ name: "", owner_full_name: "", owner_email: "", owner_phone: "", owner_position: "", owner_password: "" });
+  const [showPass, setShowPass] = useState(false);
   const [biz, setBiz] = useState({ name: "", owner_full_name: "", owner_email: "", owner_password: "", owner_phone: "" });
   const [err, setErr] = useState("");
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    setErr("");
+  function copy(text: string, what: string) {
+    copyText(text).then((ok) => flash(ok ? `${what} ${t("admin.toast.copiedSuffix")}` : t("admin.toast.copyFailed")));
+  }
+
+  async function saveEdit(e: React.FormEvent) {
+    e.preventDefault(); setErr("");
+    try {
+      const fresh = await api(`/admin/businesses/${selectedId}`, { method: "PATCH", body: editForm });
+      setDetail(fresh);
+      setEditOpen(false);
+      onChange(); flash(t("admin.toast.partnerUpdated"));
+    } catch (e: any) { setErr(e.message); }
+  }
+
+  async function openPartner(id: number) {
+    setSelectedId(id); setSubtab("templates"); setBuilding(false); setShowPass(false); setDetail(null);
+    try { setDetail(await api(`/admin/businesses/${id}`)); } catch (e: any) { flash(e.message); }
+  }
+  function back() { setSelectedId(null); setDetail(null); setBuilding(false); }
+
+  async function createPartner(e: React.FormEvent) {
+    e.preventDefault(); setErr("");
     try {
       await api("/admin/businesses", { method: "POST", body: biz });
       setBiz({ name: "", owner_full_name: "", owner_email: "", owner_password: "", owner_phone: "" });
-      setOpen(false);
-      onCreated();
-    } catch (e: any) {
-      setErr(e.message);
-    }
+      setCreateOpen(false);
+      onChange(); flash(t("admin.toast.partnerCreated"));
+    } catch (e: any) { setErr(e.message); }
   }
 
-  async function openDetail(id: number) {
-    try {
-      setDetail(await api(`/admin/businesses/${id}`));
-    } catch (e: any) {
-      flash(e.message);
-    }
-  }
-
-  return (
-    <>
-      <PageHeader
-        title="Bizneslar"
-        subtitle="Har bir biznes uchun profil va Business Owner hisobini yarating."
-        action={<button onClick={() => setOpen(true)} className="btn-primary"><IconPlus width={16} height={16} /> Yangi biznes</button>}
-      />
-      {businesses.length === 0 ? (
-        <EmptyState Icon={IconBuilding} title="Hali biznes yo'q" subtitle="Birinchi biznes profilini yarating." />
-      ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {businesses.map((b: any) => (
-            <button key={b.id} onClick={() => openDetail(b.id)} className="card text-left transition hover:shadow-lift">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand/10 text-brand"><IconBuilding width={20} height={20} /></span>
-              <h3 className="mt-3 font-semibold text-brand-900">{b.name}</h3>
-              <p className="mt-1 text-xs text-slate-400">ID #{b.id} · Owner #{b.owner_user_id}</p>
-              <span className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-brand">Batafsil →</span>
-            </button>
-          ))}
-        </div>
-      )}
-
-      {detail && <BusinessDetailModal detail={detail} onClose={() => setDetail(null)} flash={flash} />}
-
-      {open && (
-        <Modal title="Yangi biznes profili" onClose={() => setOpen(false)}>
-          <form onSubmit={submit} className="space-y-3">
-            <Field label="Biznes nomi"><input className="input" value={biz.name} onChange={(e) => setBiz({ ...biz, name: e.target.value })} required /></Field>
-            <Field label="Egasi F.I.O."><input className="input" value={biz.owner_full_name} onChange={(e) => setBiz({ ...biz, owner_full_name: e.target.value })} required /></Field>
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="Egasi email"><input className="input" type="email" value={biz.owner_email} onChange={(e) => setBiz({ ...biz, owner_email: e.target.value })} required /></Field>
-              <Field label="Telefon"><input className="input" value={biz.owner_phone} onChange={(e) => setBiz({ ...biz, owner_phone: e.target.value })} /></Field>
-            </div>
-            <Field label="Egasi paroli"><input className="input" value={biz.owner_password} onChange={(e) => setBiz({ ...biz, owner_password: e.target.value })} required /></Field>
-            {err && <p className="text-sm text-red-600">{err}</p>}
-            <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={() => setOpen(false)} className="btn-outline">Bekor</button>
-              <button className="btn-primary">Yaratish</button>
-            </div>
-          </form>
-        </Modal>
-      )}
-    </>
-  );
-}
-
-const CAT_COLORS = ["#1e2e49", "#c9a227", "#2c7a7b", "#9f1239", "#6d28d9", "#b45309"];
-
-function CategoriesSection({ categories, onChange, flash }: any) {
-  const [open, setOpen] = useState(false);
-  const [name, setName] = useState("");
-  const [color, setColor] = useState(CAT_COLORS[0]);
-  const [err, setErr] = useState("");
-
-  async function create(e: React.FormEvent) {
-    e.preventDefault();
-    setErr("");
-    try {
-      await api("/categories", { method: "POST", body: { name, color } });
-      setName("");
-      setColor(CAT_COLORS[0]);
-      setOpen(false);
-      onChange();
-      flash("Kategoriya yaratildi.");
-    } catch (e: any) {
-      setErr(e.message);
-    }
-  }
-  async function remove(id: number) {
-    try {
-      await api(`/categories/${id}`, { method: "DELETE" });
-      onChange();
-      flash("Kategoriya o'chirildi.");
-    } catch (e: any) {
-      flash(e.message);
-    }
-  }
-
-  return (
-    <>
-      <PageHeader
-        title="Kategoriyalar"
-        subtitle="Shartnoma turlari — bir marta yarating, barcha shablonlarga ishlating."
-        action={<button onClick={() => { setErr(""); setOpen(true); }} className="btn-primary"><IconPlus width={16} height={16} /> Yangi kategoriya</button>}
-      />
-
-      {categories.length === 0 ? (
-        <EmptyState Icon={IconTag} title="Kategoriya yo'q" subtitle="«Yangi kategoriya» bosib birinchisini yarating." />
-      ) : (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {categories.map((c: any) => (
-            <div key={c.id} className="card flex items-center justify-between py-4">
-              <span className="flex items-center gap-3 font-medium text-brand-900">
-                <span className="h-3 w-3 rounded-full" style={{ background: c.color || "#94a3b8" }} />
-                {c.name}
-              </span>
-              <button onClick={() => remove(c.id)} className="btn-ghost px-2 py-1 text-red-500 hover:bg-red-50">
-                <IconTrash width={16} height={16} />
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {open && (
-        <Modal title="Yangi kategoriya" onClose={() => setOpen(false)}>
-          <form onSubmit={create} className="space-y-4">
-            <Field label="Nomi"><input className="input" placeholder="Masalan: Ijara shartnomasi" value={name} onChange={(e) => setName(e.target.value)} required autoFocus /></Field>
-            <div>
-              <label className="label">Rang</label>
-              <div className="flex flex-wrap gap-2">
-                {CAT_COLORS.map((c) => (
-                  <button key={c} type="button" onClick={() => setColor(c)} style={{ background: c }}
-                    className={`h-8 w-8 rounded-full ring-2 ring-offset-2 transition ${color === c ? "ring-brand" : "ring-transparent"}`} />
-                ))}
-              </div>
-            </div>
-            {err && <p className="text-sm text-red-600">{err}</p>}
-            <div className="flex justify-end gap-2 pt-1">
-              <button type="button" onClick={() => setOpen(false)} className="btn-outline">Bekor</button>
-              <button className="btn-primary"><IconPlus width={16} height={16} /> Qo'shish</button>
-            </div>
-          </form>
-        </Modal>
-      )}
-    </>
-  );
-}
-
-function TemplatesSection({ businesses, templates, categories, onUploaded, flash }: any) {
-  const [building, setBuilding] = useState(false);
-  const [preview, setPreview] = useState<any | null>(null);
-
-  if (building) {
+  // ---------- LIST VIEW ----------
+  if (selectedId === null) {
     return (
       <>
         <PageHeader
-          title="Shablon konstruktori"
-          subtitle="Matnni yozing va o'ng tomondan o'zgaruvchilarni bosib qo'shing — Word kabi."
+          title={t("admin.partners.title")}
+          subtitle={t("admin.partners.subtitle")}
+          action={<button onClick={() => { setErr(""); setCreateOpen(true); }} className="btn-primary"><IconPlus width={16} height={16} /> {t("admin.partners.new")}</button>}
         />
-        <TemplateBuilder
-          businesses={businesses}
-          categories={categories}
-          flash={flash}
-          onCancel={() => setBuilding(false)}
-          onSaved={() => { setBuilding(false); onUploaded(); }}
-        />
+        {businesses.length === 0 ? (
+          <EmptyState Icon={IconBuilding} title={t("admin.partners.empty")} subtitle={t("admin.partners.emptySub")} />
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {businesses.map((b: any) => {
+              const tc = templates.filter((t: any) => t.business_id === b.id).length;
+              const cc = contracts.filter((c: any) => c.business_id === b.id).length;
+              return (
+                <button key={b.id} onClick={() => openPartner(b.id)} className="card text-left transition hover:shadow-lift">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand/10 text-brand"><IconBuilding width={20} height={20} /></span>
+                  <h3 className="mt-3 font-semibold text-brand-900">{b.name}</h3>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <span className="badge bg-violet-50 text-violet-700">{tc} {t("admin.unit.templates")}</span>
+                    <span className="badge bg-amber-50 text-amber-700">{cc} {t("admin.unit.contracts")}</span>
+                  </div>
+                  <span className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-brand">{t("admin.partners.enter")}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {createOpen && (
+          <Modal title={t("admin.partners.new")} onClose={() => setCreateOpen(false)}>
+            <form onSubmit={createPartner} className="space-y-3">
+              <Field label={t("admin.form.partnerName")}><input className="input" value={biz.name} onChange={(e) => setBiz({ ...biz, name: e.target.value })} required /></Field>
+              <Field label={t("admin.form.ownerFio")}><input className="input" value={biz.owner_full_name} onChange={(e) => setBiz({ ...biz, owner_full_name: e.target.value })} required /></Field>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label={t("admin.form.ownerEmail")}><input className="input" type="email" value={biz.owner_email} onChange={(e) => setBiz({ ...biz, owner_email: e.target.value })} required /></Field>
+                <Field label={t("admin.form.phone")}><input className="input" value={biz.owner_phone} onChange={(e) => setBiz({ ...biz, owner_phone: e.target.value })} /></Field>
+              </div>
+              <Field label={t("admin.form.ownerPassword")}><input className="input" value={biz.owner_password} onChange={(e) => setBiz({ ...biz, owner_password: e.target.value })} required /></Field>
+              {err && <p className="text-sm text-red-600">{err}</p>}
+              <div className="flex justify-end gap-2 pt-2">
+                <button type="button" onClick={() => setCreateOpen(false)} className="btn-outline">{t("admin.form.cancel")}</button>
+                <button className="btn-primary">{t("admin.form.create")}</button>
+              </div>
+            </form>
+          </Modal>
+        )}
       </>
     );
   }
 
-  const canBuild = businesses.length > 0;
+  // ---------- DETAIL VIEW ----------
+  const partner = businesses.find((b: any) => b.id === selectedId);
+  const pTemplates = templates.filter((t: any) => t.business_id === selectedId);
+  const pContracts = contracts.filter((c: any) => c.business_id === selectedId);
+  const pass = detail?.owner_password;
+
+  if (building) {
+    const closeBuilder = () => { setBuilding(false); setEditTemplate(null); };
+    return (
+      <div className="fixed inset-0 z-50 flex flex-col bg-slate-50">
+        <header className="flex shrink-0 items-center gap-3 border-b border-slate-200 bg-white px-4 py-3">
+          <button onClick={closeBuilder} title={t("admin.form.close")} className="btn-ghost px-2.5 py-1.5 text-slate-500">✕</button>
+          <div>
+            <h1 className="font-bold text-brand-900">{editTemplate ? t("admin.builder.editTitle") : t("admin.builder.title")}</h1>
+            <p className="text-xs text-slate-500">{partner?.name} — {t("admin.builder.subtitle")}</p>
+          </div>
+        </header>
+        <div className="min-h-0 flex-1 overflow-hidden p-4">
+          <TemplateBuilder businesses={businesses} lockedBusinessId={selectedId} editTemplate={editTemplate} fullscreen flash={flash}
+            onCancel={closeBuilder} onSaved={() => { closeBuilder(); onChange(); }} />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <>
-      <PageHeader
-        title="Shablonlar"
-        subtitle="Shartnoma shablonlarini platformaning o'zida qo'lda yarating."
-        action={
-          <button onClick={() => canBuild && setBuilding(true)} disabled={!canBuild} className="btn-primary">
-            <IconPlus width={16} height={16} /> Yangi shablon
-          </button>
-        }
-      />
-      {!canBuild && (
-        <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-700">
-          Avval «Bizneslar» bo'limidan kamida bitta biznes profili yarating.
-        </div>
-      )}
-      {templates.length === 0 ? (
-        <EmptyState Icon={IconFile} title="Shablonlar yo'q" subtitle="«Yangi shablon» bosib birinchi shablonni yarating." />
-      ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {templates.map((t: any) => (
-            <button key={t.id} onClick={() => setPreview(t)} className="card text-left transition hover:shadow-lift">
-              <div className="flex items-start justify-between">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-50 text-violet-600"><IconFile width={20} height={20} /></span>
-                {t.category && <span className="badge bg-slate-100 text-slate-500">{t.category}</span>}
+      <button onClick={back} className="mb-4 inline-flex items-center gap-1 text-sm font-medium text-brand hover:underline">{t("admin.detail.backToPartners")}</button>
+
+      <div className="card mb-6">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex items-center gap-4">
+            <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand text-white"><IconBuilding width={26} height={26} /></span>
+            <div>
+              <h1 className="text-xl font-bold text-brand-900">{partner?.name}</h1>
+              <div className="mt-1 flex flex-wrap gap-2">
+                <span className="badge bg-brand/10 text-brand">ID #{selectedId}</span>
+                <span className="badge bg-violet-50 text-violet-700">{pTemplates.length} {t("admin.unit.templates")}</span>
+                <span className="badge bg-amber-50 text-amber-700">{pContracts.length} {t("admin.unit.contracts")}</span>
               </div>
-              <h3 className="mt-3 font-semibold text-brand-900">{t.title}</h3>
-              <div className="mt-3 flex flex-wrap gap-1.5">
-                {(t.variables || []).length === 0 && <span className="text-xs text-slate-400">O'zgaruvchi yo'q</span>}
-                {t.variables.map((v: any) => (
-                  <span key={v.key} className={`badge ${v.filled_by === "client" ? "bg-amber-50 text-amber-700" : "bg-brand/10 text-brand"}`}>
-                    {v.key}
-                  </span>
-                ))}
-              </div>
-              <span className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-brand">Ochib ko'rish →</span>
+            </div>
+          </div>
+          {detail && (
+            <button onClick={() => { setEditForm({ name: partner?.name || "", owner_full_name: detail.owner_full_name || "", owner_email: detail.owner_email || "", owner_phone: detail.owner_phone || "", owner_position: detail.owner_position || "", owner_password: "" }); setEditOpen(true); }} className="btn-outline">
+              <IconEdit width={15} height={15} /> {t("admin.form.edit")}
             </button>
-          ))}
+          )}
         </div>
+
+        {detail ? (
+          <div className="mt-5">
+            <p className="kicker mb-2">{t("admin.account.title")}</p>
+            <div className="grid gap-2.5 rounded-xl border border-slate-200 bg-slate-50/60 p-4 sm:grid-cols-2">
+              <DetailRow label={t("admin.account.fio")} value={detail.owner_full_name} onCopy={() => copy(detail.owner_full_name, t("admin.copyLabel.name"))} />
+              <DetailRow label={t("admin.account.email")} value={detail.owner_email} onCopy={() => copy(detail.owner_email, t("admin.copyLabel.email"))} mono />
+              <DetailRow label={t("admin.account.phone")} value={detail.owner_phone || "—"} onCopy={detail.owner_phone ? () => copy(detail.owner_phone, t("admin.copyLabel.phone")) : undefined} />
+              <DetailRow label={t("admin.account.position")} value={detail.owner_position || "—"} />
+              {pass && (
+                <div className="flex items-center gap-2 sm:col-span-2">
+                  <span className="w-24 shrink-0 text-sm text-slate-500">{t("admin.account.password")}</span>
+                  <code className="flex-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-mono text-sm text-brand-900">{showPass ? pass : "•".repeat(Math.max(8, String(pass).length))}</code>
+                  <button onClick={() => setShowPass((s) => !s)} className="btn-outline px-2.5 py-1.5"><IconEye width={15} height={15} /></button>
+                  <button onClick={() => copy(pass, t("admin.copyLabel.password"))} className="btn-outline px-2.5 py-1.5"><IconCopy width={15} height={15} /></button>
+                </div>
+              )}
+            </div>
+          </div>
+        ) : (
+          <p className="mt-4 text-sm text-slate-400">{t("admin.account.loading")}</p>
+        )}
+      </div>
+
+      <div className="mb-5 flex gap-1 border-b border-slate-200">
+        {([["templates", `${t("admin.subtab.templates")} (${pTemplates.length})`], ["contracts", `${t("admin.subtab.contracts")} (${pContracts.length})`]] as const).map(([k, label]) => (
+          <button key={k} onClick={() => setSubtab(k)}
+            className={`-mb-px border-b-2 px-4 py-2.5 text-sm font-medium transition ${subtab === k ? "border-brand text-brand" : "border-transparent text-slate-500 hover:text-slate-800"}`}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {subtab === "templates" && (
+        <>
+          <div className="mb-3 flex items-center justify-between">
+            <h3 className="text-sm font-semibold text-slate-700">{t("admin.templates.heading")}</h3>
+            <button onClick={() => { setEditTemplate(null); setBuilding(true); }} className="btn-primary"><IconPlus width={16} height={16} /> {t("admin.templates.new")}</button>
+          </div>
+          {pTemplates.length === 0 ? (
+            <EmptyState Icon={IconFile} title={t("admin.templates.empty")} subtitle={t("admin.templates.emptySub")} />
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {pTemplates.map((tpl: any) => (
+                <button key={tpl.id} onClick={() => setPreview(tpl)} className="card text-left transition hover:shadow-lift">
+                  <div className="flex items-start justify-between">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-50 text-violet-600"><IconFile width={20} height={20} /></span>
+                    {tpl.category && <span className="badge bg-slate-100 text-slate-500">{tpl.category}</span>}
+                  </div>
+                  <h3 className="mt-3 font-semibold text-brand-900">{tpl.title}</h3>
+                  <div className="mt-3 flex flex-wrap gap-1.5">
+                    {(tpl.variables || []).length === 0 && <span className="text-xs text-slate-400">{t("admin.templates.noVars")}</span>}
+                    {tpl.variables.map((v: any) => (
+                      <span key={v.key} className={`badge ${v.filled_by === "client" ? "bg-amber-50 text-amber-700" : "bg-brand/10 text-brand"}`}>{v.key}</span>
+                    ))}
+                  </div>
+                  <span className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-brand">{t("admin.templates.open")}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+
+      {subtab === "contracts" && (
+        <>
+          <h3 className="mb-3 text-sm font-semibold text-slate-700">{t("admin.contracts.partnerHeading")}</h3>
+          <ContractsTable contracts={pContracts} flash={flash} />
+        </>
       )}
 
       {preview && (
@@ -367,7 +526,7 @@ function TemplatesSection({ businesses, templates, categories, onUploaded, flash
             {preview.category && <span className="badge bg-slate-100 text-slate-500">{preview.category}</span>}
             {(preview.variables || []).map((v: any) => (
               <span key={v.key} className={`badge ${v.filled_by === "client" ? "bg-amber-50 text-amber-700" : "bg-brand/10 text-brand"}`}>
-                {v.key} · {v.filled_by === "client" ? "mijoz" : "egasi"}
+                {v.key} · {v.filled_by === "client" ? t("admin.role.client") : t("admin.role.owner")}
               </span>
             ))}
           </div>
@@ -377,14 +536,32 @@ function TemplatesSection({ businesses, templates, categories, onUploaded, flash
               dangerouslySetInnerHTML={{ __html: highlightVars(preview.content) }}
             />
           ) : (
-            <p className="text-sm text-slate-400">Bu shablon .docx fayldan yuklangan — matn preview mavjud emas.</p>
+            <p className="text-sm text-slate-400">{t("admin.preview.docxNoPreview")}</p>
           )}
-          <p className="mt-3 text-xs text-slate-400">
-            <span className="rounded bg-accent-soft px-1.5 py-0.5 font-semibold text-brand-800">{"{{...}}"}</span> belgilangan joylar shartnoma yaratilganda to'ldiriladi.
-          </p>
-          <div className="mt-4 flex justify-end">
-            <button onClick={() => setPreview(null)} className="btn-primary">Yopish</button>
+          <div className="mt-4 flex justify-between">
+            <button onClick={() => { setEditTemplate(preview); setBuilding(true); setPreview(null); }} className="btn-accent"><IconEdit width={15} height={15} /> {t("admin.form.edit")}</button>
+            <button onClick={() => setPreview(null)} className="btn-outline">{t("admin.form.close")}</button>
           </div>
+        </Modal>
+      )}
+
+      {editOpen && (
+        <Modal title={t("admin.editPartner.title")} onClose={() => setEditOpen(false)}>
+          <form onSubmit={saveEdit} className="space-y-3">
+            <Field label={t("admin.form.partnerName")}><input className="input" value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} required /></Field>
+            <Field label={t("admin.form.ownerFio")}><input className="input" value={editForm.owner_full_name} onChange={(e) => setEditForm({ ...editForm, owner_full_name: e.target.value })} /></Field>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label={t("admin.form.ownerEmail")}><input className="input" type="email" value={editForm.owner_email} onChange={(e) => setEditForm({ ...editForm, owner_email: e.target.value })} /></Field>
+              <Field label={t("admin.form.phone")}><input className="input" value={editForm.owner_phone} onChange={(e) => setEditForm({ ...editForm, owner_phone: e.target.value })} /></Field>
+            </div>
+            <Field label={t("admin.form.position")}><input className="input" value={editForm.owner_position} onChange={(e) => setEditForm({ ...editForm, owner_position: e.target.value })} placeholder={t("admin.form.positionPlaceholder")} /></Field>
+            <Field label={t("admin.form.newPassword")}><input className="input" value={editForm.owner_password} onChange={(e) => setEditForm({ ...editForm, owner_password: e.target.value })} placeholder="••••••" /></Field>
+            {err && <p className="text-sm text-red-600">{err}</p>}
+            <div className="flex justify-end gap-2 pt-2">
+              <button type="button" onClick={() => setEditOpen(false)} className="btn-outline">{t("admin.form.cancel")}</button>
+              <button className="btn-primary">{t("admin.form.save")}</button>
+            </div>
+          </form>
         </Modal>
       )}
     </>
@@ -400,60 +577,14 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   return <div><label className="label">{label}</label>{children}</div>;
 }
 
-function BusinessDetailModal({ detail, onClose, flash }: any) {
-  const [showPass, setShowPass] = useState(false);
-  const pass = detail.owner_password;
-
-  function copy(text: string, what: string) {
-    copyText(text).then((ok) => flash(ok ? `${what} nusxalandi.` : "Nusxalab bo'lmadi"));
-  }
-
-  return (
-    <Modal title={detail.name} onClose={onClose} wide>
-      <div className="mb-4 flex gap-3">
-        <span className="badge bg-brand/10 text-brand">ID #{detail.id}</span>
-        <span className="badge bg-violet-50 text-violet-700">{detail.templates_count} shablon</span>
-        <span className="badge bg-amber-50 text-amber-700">{detail.contracts_count} shartnoma</span>
-      </div>
-
-      <p className="kicker mb-2">Business Owner hisobi</p>
-      <div className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
-        <DetailRow label="F.I.O." value={detail.owner_full_name} onCopy={() => copy(detail.owner_full_name, "Ism")} />
-        <DetailRow label="Email" value={detail.owner_email} onCopy={() => copy(detail.owner_email, "Email")} mono />
-        <DetailRow label="Telefon" value={detail.owner_phone || "—"} onCopy={detail.owner_phone ? () => copy(detail.owner_phone, "Telefon") : undefined} />
-        <DetailRow label="Lavozim" value={detail.owner_position || "—"} />
-        {/* Password — only visible for new (encrypted) accounts */}
-        {pass && (
-          <div className="flex items-center gap-2">
-            <span className="w-24 shrink-0 text-sm text-slate-500">Parol</span>
-            <code className="flex-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-mono text-sm text-brand-900">
-              {showPass ? pass : "•".repeat(Math.max(8, String(pass).length))}
-            </code>
-            <button onClick={() => setShowPass((s) => !s)} title={showPass ? "Yashirish" : "Ko'rsatish"} className="btn-outline px-2.5 py-1.5">
-              <IconEye width={15} height={15} />
-            </button>
-            <button onClick={() => copy(pass, "Parol")} title="Nusxalash" className="btn-outline px-2.5 py-1.5">
-              <IconCopy width={15} height={15} />
-            </button>
-          </div>
-        )}
-      </div>
-      <p className="mt-3 text-xs text-slate-400">Bu ma'lumotlarni Business Owner'ga bering — u shu email/parol bilan «/app» ga kiradi.</p>
-
-      <div className="mt-4 flex justify-end">
-        <button onClick={onClose} className="btn-primary">Yopish</button>
-      </div>
-    </Modal>
-  );
-}
-
 function DetailRow({ label, value, onCopy, mono }: any) {
+  const { t } = useI18n();
   return (
     <div className="flex items-center gap-2">
       <span className="w-24 shrink-0 text-sm text-slate-500">{label}</span>
       <span className={`flex-1 text-sm font-medium text-brand-900 ${mono ? "font-mono" : ""}`}>{value}</span>
       {onCopy && (
-        <button onClick={onCopy} title="Nusxalash" className="btn-ghost px-2 py-1"><IconCopy width={14} height={14} /></button>
+        <button onClick={onCopy} title={t("admin.detail.copy")} className="btn-ghost px-2 py-1"><IconCopy width={14} height={14} /></button>
       )}
     </div>
   );

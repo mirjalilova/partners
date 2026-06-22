@@ -6,9 +6,11 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_user
 from app.core.security import create_access_token, hash_password, verify_password
 from app.db.session import get_db
+from app.models.enums import UserRole
 from app.models.models import User
 from app.schemas.schemas import (
     LoginRequest,
+    OwnerRegister,
     PasswordChange,
     ProfileUpdate,
     Token,
@@ -34,6 +36,38 @@ def _login(db: Session, email: str, password: str) -> Token:
 def login(body: LoginRequest, db: Session = Depends(get_db)) -> Token:
     """JWT login for Admin (lawyer) and Business Owner."""
     return _login(db, body.email, body.password)
+
+
+@router.post("/register", response_model=Token)
+def register(body: OwnerRegister, db: Session = Depends(get_db)) -> Token:
+    """A partner self-registers — creates a business + owner account, then auto-logs in."""
+    from app.core.crypto import encrypt_str
+    from app.models.models import Business
+
+    if db.scalar(select(User).where(User.email == body.email)):
+        raise HTTPException(status_code=400, detail="Bu email allaqachon ro'yxatdan o'tgan")
+    if len(body.password) < 4:
+        raise HTTPException(status_code=400, detail="Parol kamida 4 belgi bo'lsin")
+
+    business = Business(name=body.business_name)
+    db.add(business)
+    db.flush()
+    owner = User(
+        full_name=body.full_name,
+        email=body.email,
+        phone=body.phone,
+        password_hash=hash_password(body.password),
+        password_enc=encrypt_str(body.password),
+        role=UserRole.owner,
+        business_id=business.id,
+    )
+    db.add(owner)
+    db.flush()
+    business.owner_user_id = owner.id
+    db.commit()
+
+    token = create_access_token(subject=owner.id, role=owner.role.value, extra={"business_id": owner.business_id})
+    return Token(access_token=token, role=owner.role, user_id=owner.id, business_id=owner.business_id)
 
 
 @router.post("/login-form", response_model=Token)

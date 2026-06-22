@@ -61,18 +61,20 @@
     @apply h-px w-full bg-slate-200;
   }
 
-  /* Rich editor */
+  /* Rich editor — display mirrors the generated PDF (WYSIWYG) */
   .cf-editor {
-    @apply min-h-[420px] rounded-b-xl border border-t-0 border-slate-300 bg-white px-6 py-5 text-[15px] leading-relaxed text-slate-800 outline-none;
+    @apply min-h-[420px] overflow-y-auto rounded-b-xl border border-t-0 border-slate-300 bg-white px-8 py-6 text-[15px] leading-relaxed text-slate-900 outline-none;
   }
   .cf-editor:focus {
     @apply ring-4 ring-brand/10;
   }
-  .cf-editor h1 { @apply mb-2 text-center text-xl font-bold text-brand-900; }
-  .cf-editor h2 { @apply mt-3 text-lg font-semibold text-brand-900; }
+  .cf-editor h1 { @apply my-2 text-[22px] font-bold text-slate-900; }
+  .cf-editor h2 { @apply mt-3 text-lg font-bold text-slate-900; }
+  .cf-editor h3 { @apply mt-2 text-base font-bold text-slate-900; }
   .cf-editor p { @apply my-2; }
   .cf-editor ul { @apply my-2 list-disc pl-6; }
   .cf-editor ol { @apply my-2 list-decimal pl-6; }
+  .cf-editor li { @apply my-1; }
   .cf-editor:empty::before {
     content: attr(data-placeholder);
     @apply text-slate-300;
@@ -83,4 +85,13 @@
   .cf-var {
     @apply mx-0.5 inline-flex items-center rounded-md bg-accent-soft px-1.5 py-0.5 align-baseline text-[13px] font-semibold text-brand-800 ring-1 ring-accent/40;
   }
+  .cf-flash {
+    animation: cfFlash 1.3s ease;
+    border-radius: 6px;
+  }
+}
+
+@keyframes cfFlash {
+  0% { background-color: rgba(201, 162, 39, 0.45); box-shadow: 0 0 0 6px rgba(201, 162, 39, 0.18); }
+  100% { background-color: transparent; box-shadow: 0 0 0 6px transparent; }
 }

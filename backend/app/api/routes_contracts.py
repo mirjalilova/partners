@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, require_owner
@@ -20,7 +20,7 @@ from app.schemas.schemas import (
     SealUpsert,
 )
 from app.services.audit import log_action
-from app.services.otp import verify_otp
+from app.core.security import verify_password
 from app.services.pdf import render_contract_pdf, render_html_contract_pdf
 from app.services.qr import generate_qr_data_url, sha256_file
 from app.services.storage import storage
@@ -44,6 +44,7 @@ def create_contract(
         variable_values=body.variable_values,
         client_name=body.client_name,
         client_phone=body.client_phone,
+        access_code=(body.access_code or "").strip() or None,
         link_token=secrets.token_urlsafe(24),
         verification_token=secrets.token_urlsafe(16),
         verification_code=f"{secrets.randbelow(10000):04d}",
@@ -52,8 +53,17 @@ def create_contract(
     db.add(contract)
     db.flush()  # to obtain the id
 
-    # Contract ID — CT-YEAR-000123
-    contract.public_id = f"CT-{datetime.now(timezone.utc).year}-{contract.id:06d}"
+    # Contract number: AA/DDMM-{business_id}-{N}
+    #  AA = initials from the owner's name; DDMM = creation date; N = this business's contract count
+    now = datetime.now(timezone.utc)
+    parts = [p for p in (owner.full_name or "").split() if p]
+    initials = "".join(p[0] for p in parts[:2]).upper() or "XX"
+    if len(initials) == 1:
+        initials = (initials + (parts[0][1:2] if parts else "X")).upper()
+    seq = db.scalar(
+        select(func.count()).select_from(Contract).where(Contract.business_id == owner.business_id)
+    ) or 1
+    contract.public_id = f"{initials}-{now.strftime('%d%m')}-{owner.business_id}-{seq}"
     db.commit()
     db.refresh(contract)
     log_action(db, contract.id, "contract_created", None)
@@ -85,16 +95,16 @@ def confirm_contract(
     db: Session = Depends(get_db),
     owner: User = Depends(require_owner),
 ) -> Contract:
-    """After the client signs, the BO confirms with PIN/SMS -> signature+seal applied, PDF generated."""
+    """After the client signs, the BO confirms with their account password -> signature+seal applied, PDF generated."""
     contract = db.get(Contract, contract_id)
     if not contract or contract.business_id != owner.business_id:
         raise HTTPException(status_code=404, detail="Shartnoma topilmadi")
     if contract.status != ContractStatus.client_signed:
         raise HTTPException(status_code=400, detail="Mijoz hali imzolamagan")
 
-    # PIN/SMS confirmation (mock: 000000 or the code sent to the owner's phone)
-    if not verify_otp(owner.phone or owner.email or "owner", body.code):
-        raise HTTPException(status_code=400, detail="Tasdiqlash kodi noto'g'ri")
+    # The owner confirms with their own account password
+    if not verify_password(body.password, owner.password_hash):
+        raise HTTPException(status_code=400, detail="Parol noto'g'ri")
 
     seal = db.scalar(select(BusinessSeal).where(BusinessSeal.business_id == owner.business_id))
     client_sig = db.scalar(
@@ -112,12 +122,13 @@ def confirm_contract(
         )
     )
 
-    # Assemble the PDF context: BO values + client values
+    # Assemble the PDF context: BO values + client values (dates -> dd/mm/yyyy)
     from app.core.crypto import decrypt_dict
+    from app.services.pdf import format_iso_dates
 
     context: dict = {}
-    context.update(contract.variable_values or {})
-    context.update(decrypt_dict(contract.client_data_encrypted))
+    context.update(format_iso_dates(contract.variable_values or {}))
+    context.update(format_iso_dates(decrypt_dict(contract.client_data_encrypted)))
     context["client_name"] = contract.client_name or ""
 
     # Signature + seal block (automatically appended to the end of the document)

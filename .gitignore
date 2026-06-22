@@ -28,3 +28,6 @@ data/
 .vscode/
 
 .claude
+# TS build cache
+frontend/tsconfig.tsbuildinfo
+tsconfig.tsbuildinfo

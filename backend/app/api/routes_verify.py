@@ -1,5 +1,5 @@
 """Public verification (when the QR is scanned) — no login required."""
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import FileResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -23,13 +23,43 @@ def _get(db: Session, public_id: str) -> Contract:
     return contract
 
 
-@router.get("/{public_id}", response_model=VerificationResult)
+# NOTE: the /audit and /pdf routes are defined BEFORE the catch-all /{public_id:path}
+# so that a public_id containing "/" (e.g. "AA/1906-2-1") still routes correctly.
+def _check_code(contract, code: str) -> None:
+    """Sensitive resources (PDF, audit) require the Verification Code printed on the document."""
+    if not contract.verification_code or (code or "").strip() != contract.verification_code:
+        raise HTTPException(status_code=403, detail="Verification Code noto'g'ri")
+
+
+@router.get("/{public_id:path}/audit", response_model=list[AuditEntry])
+def audit_report(public_id: str, code: str = Query(""), db: Session = Depends(get_db)) -> list[AuditLog]:
+    """Immutable audit trail (as evidence) — requires the Verification Code."""
+    contract = _get(db, public_id)
+    _check_code(contract, code)
+    return list(
+        db.scalars(
+            select(AuditLog).where(AuditLog.contract_id == contract.id).order_by(AuditLog.id.asc())
+        )
+    )
+
+
+@router.get("/{public_id:path}/pdf")
+def public_pdf(public_id: str, code: str = Query(""), db: Session = Depends(get_db)) -> FileResponse:
+    """Approved PDF — viewing requires the Verification Code printed on the document."""
+    contract = _get(db, public_id)
+    _check_code(contract, code)
+    if not contract.pdf_path or not storage.exists(contract.pdf_path):
+        raise HTTPException(status_code=404, detail="PDF topilmadi")
+    safe_name = public_id.replace("/", "-")
+    return FileResponse(contract.pdf_path, media_type="application/pdf", filename=f"{safe_name}.pdf")
+
+
+@router.get("/{public_id:path}", response_model=VerificationResult)
 def verify(public_id: str, request: Request, db: Session = Depends(get_db)) -> VerificationResult:
     """Checks the Contract ID, status, hash, and that it has not been revoked."""
     contract = _get(db, public_id)
     log_action(db, contract.id, "qr_verified", request)
 
-    # Relative to the API base; the frontend prepends API_URL (which already has the prefix)
     base = f"/verify/{public_id}"
     company = db.get(Business, contract.business_id)
     client_sig = db.scalar(
@@ -38,13 +68,11 @@ def verify(public_id: str, request: Request, db: Session = Depends(get_db)) -> V
         )
     )
 
-    # Checks
     if contract.status == ContractStatus.revoked:
         return VerificationResult(valid=False, status=contract.status, reason="Shartnoma bekor qilingan", public_id=public_id)
     if contract.status != ContractStatus.completed:
         return VerificationResult(valid=False, status=contract.status, reason="Shartnoma hali tasdiqlanmagan", public_id=public_id)
 
-    # Verify the hash matches (whether the PDF was altered)
     hash_match = bool(
         contract.pdf_sha256 and contract.pdf_path and storage.exists(contract.pdf_path)
         and sha256_file(contract.pdf_path) == contract.pdf_sha256
@@ -66,23 +94,3 @@ def verify(public_id: str, request: Request, db: Session = Depends(get_db)) -> V
         pdf_url=f"{base}/pdf",
         audit_url=f"{base}/audit",
     )
-
-
-@router.get("/{public_id}/audit", response_model=list[AuditEntry])
-def audit_report(public_id: str, db: Session = Depends(get_db)) -> list[AuditLog]:
-    """Immutable audit trail (as evidence)."""
-    contract = _get(db, public_id)
-    return list(
-        db.scalars(
-            select(AuditLog).where(AuditLog.contract_id == contract.id).order_by(AuditLog.id.asc())
-        )
-    )
-
-
-@router.get("/{public_id}/pdf")
-def public_pdf(public_id: str, db: Session = Depends(get_db)) -> FileResponse:
-    """Approved PDF — public viewing via the QR."""
-    contract = _get(db, public_id)
-    if not contract.pdf_path or not storage.exists(contract.pdf_path):
-        raise HTTPException(status_code=404, detail="PDF topilmadi")
-    return FileResponse(contract.pdf_path, media_type="application/pdf", filename=f"{public_id}.pdf")

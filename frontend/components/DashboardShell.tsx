@@ -2,10 +2,13 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import LangSwitcher from "@/components/LangSwitcher";
+import { useI18n } from "@/lib/i18n";
+
 import Logo from "./Logo";
 import { IconLogout } from "./icons";
 
-export type NavItem = { key: string; label: string; Icon: any };
+export type NavItem = { key: string; label: string; tkey?: string; Icon: any };
 
 export default function DashboardShell({
   role,
@@ -25,6 +28,7 @@ export default function DashboardShell({
   children: React.ReactNode;
 }) {
   const router = useRouter();
+  const { t } = useI18n();
   const [confirmOut, setConfirmOut] = useState(false);
   function logout() {
     onLogout();
@@ -37,19 +41,20 @@ export default function DashboardShell({
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/40 p-4 backdrop-blur-sm" onClick={() => setConfirmOut(false)}>
           <div className="w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-lift" onClick={(e) => e.stopPropagation()}>
             <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-500"><IconLogout width={24} height={24} /></span>
-            <h2 className="mt-4 text-lg font-bold text-brand-900">Chiqishni tasdiqlang</h2>
-            <p className="mt-1 text-sm text-slate-500">Hisobingizdan rostdan chiqmoqchimisiz?</p>
+            <h2 className="mt-4 text-lg font-bold text-brand-900">{t("shell.logoutConfirm")}</h2>
+            <p className="mt-1 text-sm text-slate-500">{t("shell.logoutQ")}</p>
             <div className="mt-5 flex gap-2">
-              <button onClick={() => setConfirmOut(false)} className="btn-outline flex-1">Bekor</button>
-              <button onClick={logout} className="btn-primary flex-1 bg-red-600 hover:bg-red-700">Ha, chiqish</button>
+              <button onClick={() => setConfirmOut(false)} className="btn-outline flex-1">{t("common.cancel")}</button>
+              <button onClick={logout} className="btn-primary flex-1 bg-red-600 hover:bg-red-700">{t("shell.yesLogout")}</button>
             </div>
           </div>
         </div>
       )}
       {/* Sidebar */}
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-brand-800 bg-brand-900 px-4 py-5 text-slate-300 md:flex">
-        <div className="px-2">
+        <div className="flex items-center justify-between px-2">
           <Logo light />
+          <LangSwitcher light />
         </div>
         <nav className="mt-8 space-y-1">
           {nav.map((n) => {
@@ -63,19 +68,19 @@ export default function DashboardShell({
                 }`}
               >
                 <n.Icon width={18} height={18} />
-                {n.label}
+                {n.tkey ? t(n.tkey) : n.label}
               </button>
             );
           })}
         </nav>
         <div className="mt-auto rounded-xl bg-white/5 p-3">
           <button onClick={() => router.push(role === "admin" ? "/admin/profile" : "/app/profile")} className="block w-full text-left transition hover:opacity-80">
-            <p className="text-xs text-slate-400">{role === "admin" ? "Yurist / Admin" : "Business Owner"}</p>
+            <p className="text-xs text-slate-400">{t(role === "admin" ? "role.admin" : "role.owner")}</p>
             <p className="truncate text-sm font-medium text-white">{userLabel}</p>
-            <span className="mt-1 inline-block text-[11px] text-slate-400">Profilni ko'rish →</span>
+            <span className="mt-1 inline-block text-[11px] text-slate-400">{t("shell.viewProfile")}</span>
           </button>
           <button onClick={() => setConfirmOut(true)} className="mt-2 flex items-center gap-2 text-xs text-slate-300 hover:text-white">
-            <IconLogout width={14} height={14} /> Chiqish
+            <IconLogout width={14} height={14} /> {t("shell.logout")}
           </button>
         </div>
       </aside>
@@ -85,9 +90,12 @@ export default function DashboardShell({
         {/* Mobile topbar */}
         <header className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 md:hidden">
           <Logo />
-          <button onClick={() => setConfirmOut(true)} className="btn-ghost px-2 py-1">
-            <IconLogout width={18} height={18} />
-          </button>
+          <div className="flex items-center gap-2">
+            <LangSwitcher />
+            <button onClick={() => setConfirmOut(true)} className="btn-ghost px-2 py-1">
+              <IconLogout width={18} height={18} />
+            </button>
+          </div>
         </header>
         {/* Mobile nav */}
         <div className="flex gap-1 overflow-x-auto border-b border-slate-200 bg-white px-2 py-2 md:hidden">
@@ -99,7 +107,7 @@ export default function DashboardShell({
                 n.key === active ? "bg-brand text-white" : "text-slate-600"
               }`}
             >
-              <n.Icon width={16} height={16} /> {n.label}
+              <n.Icon width={16} height={16} /> {n.tkey ? t(n.tkey) : n.label}
             </button>
           ))}
         </div>

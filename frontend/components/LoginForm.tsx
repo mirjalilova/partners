@@ -3,25 +3,30 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import LangSwitcher from "@/components/LangSwitcher";
 import Logo from "@/components/Logo";
 import { api, setAuth } from "@/lib/api";
+import { useI18n } from "@/lib/i18n";
 
 import { IconArrowRight, IconCheckCircle, IconScale, IconShield, IconSignature } from "./icons";
 
 export default function LoginForm({
-  title,
-  subtitle,
+  titleKey,
+  subtitleKey,
   expectedRole,
   redirectTo,
   hint,
+  registerHref,
 }: {
-  title: string;
-  subtitle: string;
+  titleKey: string;
+  subtitleKey: string;
   expectedRole: "admin" | "owner";
   redirectTo: string;
   hint?: string;
+  registerHref?: string;
 }) {
   const router = useRouter();
+  const { t } = useI18n();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [err, setErr] = useState("");
@@ -48,32 +53,40 @@ export default function LoginForm({
       {/* Left — form */}
       <div className="flex flex-col justify-center px-6 py-10 sm:px-12 lg:px-20">
         <div className="mx-auto w-full max-w-sm">
-          <Link href="/"><Logo /></Link>
-          <h1 className="mt-10 text-2xl font-bold text-brand-900">{title}</h1>
-          <p className="mt-1.5 text-sm text-slate-500">{subtitle}</p>
+          <div className="flex items-center justify-between">
+            <Link href="/"><Logo /></Link>
+            <LangSwitcher />
+          </div>
+          <h1 className="mt-10 text-2xl font-bold text-brand-900">{t(titleKey)}</h1>
+          <p className="mt-1.5 text-sm text-slate-500">{t(subtitleKey)}</p>
 
           <form onSubmit={submit} className="mt-7 space-y-4">
             <div>
-              <label className="label">Email</label>
+              <label className="label">{t("common.email")}</label>
               <input className="input" type="email" placeholder="email@misol.uz" value={email} onChange={(e) => setEmail(e.target.value)} required />
             </div>
             <div>
-              <label className="label">Parol</label>
+              <label className="label">{t("common.password")}</label>
               <input className="input" type="password" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} required />
             </div>
             {err && (
               <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-600">{err}</div>
             )}
             <button className="btn-primary w-full py-3" disabled={loading}>
-              {loading ? "Kirilmoqda..." : <>Kirish <IconArrowRight width={16} height={16} /></>}
+              {loading ? "..." : <>{t("common.login")} <IconArrowRight width={16} height={16} /></>}
             </button>
           </form>
 
           {hint && (
             <div className="mt-5 rounded-lg bg-slate-100 px-3 py-2 text-xs text-slate-500">{hint}</div>
           )}
-          <p className="mt-6 text-center text-sm text-slate-400">
-            <Link href="/" className="hover:text-brand">← Bosh sahifaga</Link>
+          {registerHref && (
+            <p className="mt-6 text-center text-sm text-slate-500">
+              {t("auth.noAccount")} <Link href={registerHref} className="font-medium text-brand hover:underline">{t("auth.register")}</Link>
+            </p>
+          )}
+          <p className="mt-3 text-center text-sm text-slate-400">
+            <Link href="/" className="hover:text-brand">{t("common.toHome")}</Link>
           </p>
         </div>
       </div>

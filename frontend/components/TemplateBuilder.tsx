@@ -1,39 +1,43 @@
 "use client";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
-import RichEditor, { RichEditorHandle } from "@/components/RichEditor";
-import { IconFile, IconPlus, IconUsers } from "@/components/icons";
+import RichEditor, { OutlineItem, RichEditorHandle } from "@/components/RichEditor";
+import { IconFile, IconPlus, IconUpload, IconUsers } from "@/components/icons";
 import { api } from "@/lib/api";
+import { useI18n } from "@/lib/i18n";
 
-type Field = { key: string; label: string; type: "text" | "number" | "date"; filled_by: "owner" | "client" };
+type Field = { key: string; label: string; type: "text" | "number" | "date"; filled_by: "owner" | "client"; labelKey?: string };
 
 const OWNER_FIELDS: Field[] = [
-  { key: "owner_name", label: "Tashkilot / Usta nomi", type: "text", filled_by: "owner" },
-  { key: "service_type", label: "Xizmat turi", type: "text", filled_by: "owner" },
-  { key: "service_price", label: "Summa", type: "number", filled_by: "owner" },
-  { key: "prepayment", label: "Oldindan to'lov", type: "number", filled_by: "owner" },
-  { key: "deadline", label: "Muddat / Deadline", type: "date", filled_by: "owner" },
-  { key: "penalty", label: "Penya", type: "text", filled_by: "owner" },
-  { key: "work_address", label: "Ish manzili", type: "text", filled_by: "owner" },
-  { key: "sana", label: "Sana", type: "date", filled_by: "owner" },
+  { key: "service_price", label: "Summa", labelKey: "owner.fieldServicePrice", type: "number", filled_by: "owner" },
+  { key: "prepayment", label: "Oldindan to'lov", labelKey: "owner.fieldPrepayment", type: "number", filled_by: "owner" },
+  { key: "deadline", label: "Muddat / Deadline", labelKey: "owner.fieldDeadline", type: "date", filled_by: "owner" },
+  { key: "penalty", label: "Penya", labelKey: "owner.fieldPenalty", type: "text", filled_by: "owner" },
+  { key: "sana", label: "Sana", labelKey: "owner.fieldSana", type: "date", filled_by: "owner" },
 ];
 const CLIENT_FIELDS: Field[] = [
-  { key: "client_name", label: "Mijoz F.I.O.", type: "text", filled_by: "client" },
-  { key: "client_passport", label: "Pasport seriya/raqam", type: "text", filled_by: "client" },
-  { key: "client_birthdate", label: "Tug'ilgan sana", type: "date", filled_by: "client" },
-  { key: "client_phone", label: "Telefon", type: "text", filled_by: "client" },
-  { key: "client_address", label: "Manzil", type: "text", filled_by: "client" },
+  { key: "client_name", label: "Mijoz F.I.O.", labelKey: "owner.fieldClientName", type: "text", filled_by: "client" },
+  { key: "client_passport", label: "Pasport seriya/raqam", labelKey: "owner.fieldClientPassport", type: "text", filled_by: "client" },
+  { key: "client_birthdate", label: "Tug'ilgan sana", labelKey: "owner.fieldClientBirthdate", type: "date", filled_by: "client" },
+  { key: "client_phone", label: "Telefon", labelKey: "owner.fieldClientPhone", type: "text", filled_by: "client" },
+  { key: "client_address", label: "Manzil", labelKey: "owner.fieldClientAddress", type: "text", filled_by: "client" },
 ];
 
-const TYPE_BADGE: Record<string, string> = { text: "MATN", number: "RAQAM", date: "SANA" };
+const TYPE_BADGE_KEY: Record<string, string> = { text: "owner.badgeText", number: "owner.badgeNumber", date: "owner.badgeDate" };
 
-export default function TemplateBuilder({ businesses, categories = [], onSaved, onCancel, flash }: any) {
+export default function TemplateBuilder({ businesses, lockedBusinessId, editTemplate, fullscreen, onSaved, onCancel, flash }: any) {
+  const { t } = useI18n();
+  const fieldLabel = (f: Field) => (f.labelKey ? t(f.labelKey) : f.label);
   const editor = useRef<RichEditorHandle>(null);
-  const [businessId, setBusinessId] = useState("");
-  const [title, setTitle] = useState("");
-  const [category, setCategory] = useState("");
-  const [custom, setCustom] = useState<Field[]>([]);
+  const [businessId, setBusinessId] = useState(lockedBusinessId ? String(lockedBusinessId) : "");
+  const [title, setTitle] = useState(editTemplate?.title || "");
+  const [custom, setCustom] = useState<Field[]>(() => {
+    if (!editTemplate?.variables) return [];
+    const known = new Set([...OWNER_FIELDS, ...CLIENT_FIELDS].map((f) => f.key));
+    return editTemplate.variables.filter((v: any) => !known.has(v.key)).map((v: any) => ({ key: v.key, label: v.label || v.key, type: v.type || "text", filled_by: v.filled_by || "owner" }));
+  });
   const [used, setUsed] = useState<string[]>([]);
+  const [outline, setOutline] = useState<OutlineItem[]>([]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
 
@@ -45,10 +49,41 @@ export default function TemplateBuilder({ businesses, categories = [], onSaved, 
   function refreshUsed() {
     setUsed(editor.current?.getUsedKeys() || []);
   }
+  function refreshEditor() {
+    setUsed(editor.current?.getUsedKeys() || []);
+    setOutline(editor.current?.getOutline() || []);
+  }
+
+  // Load existing template content into the editor (edit mode)
+  useEffect(() => {
+    if (editTemplate?.content) {
+      const labels: Record<string, string> = {};
+      (editTemplate.variables || []).forEach((v: any) => { labels[v.key] = v.label || v.key; });
+      editor.current?.loadContent(editTemplate.content, labels);
+      setTimeout(refreshEditor, 0);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   function insert(f: Field) {
-    editor.current?.insertVariable(f.key, f.label);
-    setTimeout(refreshUsed, 0);
+    editor.current?.insertVariable(f.key, fieldLabel(f));
+    setTimeout(refreshEditor, 0);
+  }
+
+  async function onImport(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    const fd = new FormData();
+    fd.append("file", file);
+    try {
+      const res = await api("/templates/import", { method: "POST", body: fd, isForm: true });
+      editor.current?.setHTML(res.html || "<p></p>");
+      setTimeout(refreshEditor, 0);
+      flash(t("owner.fileImported"));
+    } catch (err: any) {
+      flash(err.message);
+    }
   }
 
   function addCustom(e: React.FormEvent) {
@@ -68,26 +103,29 @@ export default function TemplateBuilder({ businesses, categories = [], onSaved, 
   async function save() {
     setErr("");
     const content = editor.current?.getHTML() || "";
-    if (!businessId) return setErr("Biznesni tanlang");
-    if (!title.trim()) return setErr("Shablon nomini kiriting");
-    if (!content.replace(/<[^>]*>/g, "").trim()) return setErr("Shartnoma matnini yozing");
+    if (!businessId) return setErr(t("owner.errSelectPartner"));
+    if (!title.trim()) return setErr(t("owner.errEnterTemplateName"));
+    if (!content.replace(/<[^>]*>/g, "").trim()) return setErr(t("owner.errEnterContractText"));
 
     const usedKeys = editor.current?.getUsedKeys() || [];
     const variables: Field[] = usedKeys.map((k) => {
       const f = allFields.find((x) => x.key === k);
-      if (f) return f;
+      if (f) return { key: f.key, label: fieldLabel(f), type: f.type, filled_by: f.filled_by };
       const filledBy: Field["filled_by"] = k.startsWith("client") ? "client" : "owner";
       return { key: k, label: k, type: "text", filled_by: filledBy };
     });
 
     setBusy(true);
     try {
-      await api("/templates/builder", {
-        method: "POST",
-        body: { business_id: Number(businessId), title, category, content, variables },
-      });
-      onSaved();
-      flash(`Shablon yaratildi. O'zgaruvchilar: ${variables.map((v) => v.key).join(", ") || "yo'q"}`);
+      if (editTemplate) {
+        await api(`/templates/${editTemplate.id}`, { method: "PUT", body: { title, content, variables } });
+        onSaved();
+        flash(t("owner.templateUpdated"));
+      } else {
+        await api("/templates/builder", { method: "POST", body: { business_id: Number(businessId), title, content, variables } });
+        onSaved();
+        flash(`${t("owner.templateCreatedVars")} ${variables.map((v) => v.key).join(", ") || t("owner.noVars")}`);
+      }
     } catch (e: any) {
       setErr(e.message);
     } finally {
@@ -96,87 +134,112 @@ export default function TemplateBuilder({ businesses, categories = [], onSaved, 
   }
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[1fr_320px]">
-      {/* Left — editor */}
-      <div className="space-y-4">
-        <div className="card grid gap-3 sm:grid-cols-3">
-          <div className="sm:col-span-1">
-            <label className="label">Biznes</label>
-            <select className="input" value={businessId} onChange={(e) => setBusinessId(e.target.value)}>
-              <option value="">Tanlang</option>
-              {businesses.map((b: any) => <option key={b.id} value={b.id}>{b.name}</option>)}
-            </select>
-          </div>
-          <div className="sm:col-span-1">
-            <label className="label">Shablon nomi</label>
-            <input className="input" placeholder="Konsultatsiya shartnomasi" value={title} onChange={(e) => setTitle(e.target.value)} />
-          </div>
-          <div className="sm:col-span-1">
-            <label className="label">Kategoriya</label>
-            <select className="input" value={category} onChange={(e) => setCategory(e.target.value)}>
-              <option value="">{categories.length ? "Tanlang" : "Avval kategoriya yarating"}</option>
-              {categories.map((c: any) => <option key={c.id} value={c.name}>{c.name}</option>)}
-            </select>
+    <div className={`grid gap-5 ${fullscreen ? "h-full min-h-0 lg:grid-cols-[210px_1fr_340px]" : "lg:grid-cols-[1fr_340px]"}`}>
+      {/* Far left — document outline (sections), only in fullscreen */}
+      {fullscreen && (
+        <aside className="hidden min-h-0 flex-col overflow-y-auto rounded-xl border border-slate-200 bg-white p-3 lg:flex">
+          <p className="kicker mb-2">{t("owner.outline")}</p>
+          {outline.length === 0 ? (
+            <p className="text-xs leading-relaxed text-slate-400">{t("owner.outlineHint")}</p>
+          ) : (
+            <nav className="space-y-0.5">
+              {outline.map((o) => (
+                <button
+                  key={o.index}
+                  onClick={() => editor.current?.scrollToHeading(o.index)}
+                  title={o.text}
+                  className={`block w-full truncate rounded px-2 py-1 text-left text-xs hover:bg-slate-100 ${o.level === 1 ? "font-semibold text-brand-900" : o.level === 2 ? "pl-3 text-slate-700" : "pl-5 text-slate-500"}`}
+                >
+                  {o.text || "—"}
+                </button>
+              ))}
+            </nav>
+          )}
+        </aside>
+      )}
+
+      {/* Editor */}
+      <div className={`flex flex-col gap-4 ${fullscreen ? "min-h-0" : ""}`}>
+        <div className={`card grid shrink-0 gap-3 ${lockedBusinessId ? "" : "sm:grid-cols-2"}`}>
+          {!lockedBusinessId && (
+            <div>
+              <label className="label">{t("owner.partner")}</label>
+              <select className="input" value={businessId} onChange={(e) => setBusinessId(e.target.value)}>
+                <option value="">{t("owner.select")}</option>
+                {businesses.map((b: any) => <option key={b.id} value={b.id}>{b.name}</option>)}
+              </select>
+            </div>
+          )}
+          <div>
+            <label className="label">{t("owner.templateName")}</label>
+            <input className="input" placeholder={t("owner.templateNamePlaceholder")} value={title} onChange={(e) => setTitle(e.target.value)} />
           </div>
         </div>
 
-        <div>
-          <div className="flex items-center justify-between">
-            <label className="label mb-0">Shartnoma matni</label>
-            <span className="text-xs text-slate-400">O'ng tomondan maydon bosib qo'shing →</span>
+        <div className={`flex flex-col ${fullscreen ? "min-h-0 flex-1" : ""}`}>
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
+            <label className="label mb-0">{t("owner.contractText")}</label>
+            <div className="flex items-center gap-2">
+              <label className="btn-outline cursor-pointer px-2.5 py-1 text-xs" title=".docx / .pdf">
+                <IconUpload width={13} height={13} /> {t("owner.importFile")}
+                <input type="file" accept=".docx,.pdf" className="hidden" onChange={onImport} />
+              </label>
+              <span className="hidden text-xs text-slate-400 sm:inline">{t("owner.insertFieldHint")}</span>
+            </div>
           </div>
-          <div className="mt-1.5">
-            <RichEditor ref={editor} />
+          <div className={`mt-1.5 ${fullscreen ? "min-h-0 flex-1" : ""}`}>
+            <RichEditor ref={editor} onChange={refreshEditor} />
           </div>
         </div>
 
-        {err && <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-600">{err}</div>}
+        {err && <div className="shrink-0 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-600">{err}</div>}
 
-        <div className="flex justify-end gap-2">
-          <button onClick={onCancel} className="btn-outline">Bekor</button>
-          <button onClick={save} disabled={busy} className="btn-primary">{busy ? "Saqlanmoqda..." : "Shablonni saqlash"}</button>
+        <div className="flex shrink-0 justify-end gap-2">
+          <button onClick={onCancel} className="btn-outline">{t("owner.cancel")}</button>
+          <button onClick={save} disabled={busy} className="btn-primary">{busy ? t("owner.saving") : t("owner.saveTemplate")}</button>
         </div>
       </div>
 
       {/* Right — field palette */}
-      <aside className="space-y-4">
+      <aside className={`space-y-4 ${fullscreen ? "min-h-0 overflow-y-auto pr-1" : ""}`}>
         <div className="card p-4">
-          <p className="kicker mb-2">Maydonni bosib qo'shing</p>
+          <p className="kicker mb-2">{t("owner.clickToInsertField")}</p>
 
-          <FieldGroup title="Biznes egasi to'ldiradi" Icon={IconFile} fields={OWNER_FIELDS} used={used} onInsert={insert} />
+          <FieldGroup title={t("owner.partnerFills")} Icon={IconFile} fields={OWNER_FIELDS} used={used} onInsert={insert} fieldLabel={fieldLabel} />
           <div className="my-3 divider" />
-          <FieldGroup title="Mijoz to'ldiradi" Icon={IconUsers} fields={CLIENT_FIELDS} used={used} onInsert={insert} />
+          <FieldGroup title={t("owner.clientFills")} Icon={IconUsers} fields={CLIENT_FIELDS} used={used} onInsert={insert} fieldLabel={fieldLabel} />
 
           {custom.length > 0 && (
             <>
               <div className="my-3 divider" />
-              <FieldGroup title="Maxsus maydonlar" Icon={IconPlus} fields={custom} used={used} onInsert={insert} />
+              <FieldGroup title={t("owner.customFields")} Icon={IconPlus} fields={custom} used={used} onInsert={insert} fieldLabel={fieldLabel} />
             </>
           )}
         </div>
 
         <form onSubmit={addCustom} className="card p-4">
-          <p className="kicker mb-2">Yangi maydon yaratish</p>
-          <input className="input mb-2" placeholder="Maydon nomi (masalan: Kafil F.I.O.)" value={cf.label} onChange={(e) => setCf({ ...cf, label: e.target.value })} />
+          <p className="kicker mb-2">{t("owner.createNewField")}</p>
+          <input className="input mb-2" placeholder={t("owner.fieldNamePlaceholder")} value={cf.label} onChange={(e) => setCf({ ...cf, label: e.target.value })} />
           <div className="mb-2 grid grid-cols-2 gap-2">
             <select className="input" value={cf.type} onChange={(e) => setCf({ ...cf, type: e.target.value as any })}>
-              <option value="text">Matn</option>
-              <option value="number">Raqam</option>
-              <option value="date">Sana</option>
+              <option value="text">{t("owner.typeText")}</option>
+              <option value="number">{t("owner.typeNumber")}</option>
+              <option value="date">{t("owner.typeDate")}</option>
             </select>
             <select className="input" value={cf.filled_by} onChange={(e) => setCf({ ...cf, filled_by: e.target.value as any })}>
-              <option value="owner">Egasi to'ldiradi</option>
-              <option value="client">Mijoz to'ldiradi</option>
+              <option value="owner">{t("owner.filledByOwner")}</option>
+              <option value="client">{t("owner.filledByClient")}</option>
             </select>
           </div>
-          <button className="btn-outline w-full"><IconPlus width={15} height={15} /> Qo'shish va kiritish</button>
+          <button className="btn-outline w-full"><IconPlus width={15} height={15} /> {t("owner.addAndInsert")}</button>
         </form>
       </aside>
     </div>
   );
 }
 
-function FieldGroup({ title, Icon, fields, used, onInsert }: any) {
+function FieldGroup({ title, Icon, fields, used, onInsert, fieldLabel }: any) {
+  const { t } = useI18n();
   return (
     <div>
       <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-slate-500">
@@ -195,10 +258,10 @@ function FieldGroup({ title, Icon, fields, used, onInsert }: any) {
               }`}
             >
               <span className="flex items-center gap-2 text-slate-700">
-                {f.label}
-                {on && <span className="text-[10px] font-bold text-accent">✓ qo'shilgan</span>}
+                {fieldLabel(f)}
+                {on && <span className="text-[10px] font-bold text-accent">{t("owner.addedMark")}</span>}
               </span>
-              <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[9px] font-bold tracking-wide text-slate-400">{TYPE_BADGE[f.type]}</span>
+              <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[9px] font-bold tracking-wide text-slate-400">{t(TYPE_BADGE_KEY[f.type])}</span>
             </button>
           );
         })}

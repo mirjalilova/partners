@@ -51,6 +51,23 @@ class BusinessCreate(BaseModel):
     owner_phone: str | None = None
 
 
+class BusinessUpdate(BaseModel):
+    name: str | None = None
+    owner_full_name: str | None = None
+    owner_email: str | None = None
+    owner_phone: str | None = None
+    owner_position: str | None = None
+    owner_password: str | None = None
+
+
+class OwnerRegister(BaseModel):
+    business_name: str
+    full_name: str
+    email: str
+    phone: str | None = None
+    password: str
+
+
 class BusinessOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: int
@@ -100,6 +117,12 @@ class TemplateBuilderCreate(BaseModel):
     variables: list[VariableMeta]
 
 
+class TemplateUpdate(BaseModel):
+    title: str
+    content: str
+    variables: list[VariableMeta]
+
+
 class TemplateOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: int
@@ -118,6 +141,7 @@ class ContractCreate(BaseModel):
     variable_values: dict  # owner-side variables entered by the BO
     client_name: str | None = None
     client_phone: str | None = None
+    access_code: str | None = None  # code the owner shares with the client to open the link
 
 
 class ContractOut(BaseModel):
@@ -165,6 +189,29 @@ class AuditEntry(BaseModel):
     created_at: datetime
 
 
+class ContractDetail(BaseModel):
+    id: int
+    public_id: str | None
+    status: ContractStatus
+    template_title: str
+    business_name: str | None
+    client_name: str | None
+    client_phone: str | None
+    created_at: datetime
+    approved_at: datetime | None
+    revoked_at: datetime | None
+    verification_code: str | None
+    pdf_sha256: str | None
+    variables: list[VariableMeta]
+    owner_values: dict
+    client_values: dict
+    client_signature: str | None
+    owner_signature: str | None
+    owner_seal: str | None
+    has_pdf: bool
+    audit: list[AuditEntry]
+
+
 # ---------- Client portal (public) ----------
 class ClientContractView(BaseModel):
     contract_id: int
@@ -172,6 +219,17 @@ class ClientContractView(BaseModel):
     status: ContractStatus
     client_variables: list[VariableMeta]  # the ones the client must fill in
     owner_values: dict                    # the ones the BO pre-entered (for preview)
+    needs_code: bool = False              # true if an access code is required first
+
+
+class AccessCheck(BaseModel):
+    code: str
+
+
+class ClientPreview(BaseModel):
+    client_name: str = ""
+    client_phone: str = ""
+    client_values: dict = {}
 
 
 class ClientSubmit(BaseModel):
@@ -192,7 +250,7 @@ class OtpVerify(BaseModel):
 
 # ---------- Owner confirmation ----------
 class OwnerConfirm(BaseModel):
-    code: str  # PIN/SMS confirmation code
+    password: str  # the owner confirms with their own account password
 
 
 class SealUpsert(BaseModel):

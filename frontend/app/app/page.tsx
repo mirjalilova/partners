@@ -22,10 +22,12 @@ import {
 import { OWNER_NAV } from "@/components/navConfig";
 import { API_URL, api, logout } from "@/lib/api";
 import { copyText } from "@/lib/clipboard";
+import { useI18n } from "@/lib/i18n";
 
 const NAV = OWNER_NAV;
 
 export default function OwnerDashboard() {
+  const { t } = useI18n();
   const router = useRouter();
   const [active, setActive] = useState(() =>
     typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("tab") || "contracts" : "contracts"
@@ -67,14 +69,14 @@ export default function OwnerDashboard() {
       {active === "contracts" && (
         <>
           <PageHeader
-            title="Shartnomalarim"
-            subtitle="Mijoz imzolagach, tasdiqlang — imzo va muhringiz qo'yiladi."
-            action={<button onClick={() => setActive("create")} className="btn-primary"><IconPlus width={16} height={16} /> Yangi</button>}
+            title={t("owner.contractsTitle")}
+            subtitle={t("owner.contractsSubtitle")}
+            action={<button onClick={() => setActive("create")} className="btn-primary"><IconPlus width={16} height={16} /> {t("owner.new")}</button>}
           />
           <div className="mb-6 grid gap-4 sm:grid-cols-3">
-            <StatCard label="Jami" value={contracts.length} Icon={IconUsers} tone="brand" />
-            <StatCard label="Tasdiq kutilmoqda" value={pending} Icon={IconClock} tone="amber" />
-            <StatCard label="Yakunlangan" value={done} Icon={IconCheckCircle} tone="emerald" />
+            <StatCard label={t("owner.statTotal")} value={contracts.length} Icon={IconUsers} tone="brand" />
+            <StatCard label={t("owner.statPending")} value={pending} Icon={IconClock} tone="amber" />
+            <StatCard label={t("owner.statDone")} value={done} Icon={IconCheckCircle} tone="emerald" />
           </div>
           <ContractsList contracts={contracts} onChange={load} flash={flash} />
         </>
@@ -90,18 +92,20 @@ export default function OwnerDashboard() {
 }
 
 function ContractsList({ contracts, onChange, flash }: any) {
+  const { t } = useI18n();
   const [confirmId, setConfirmId] = useState<number | null>(null);
-  const [code, setCode] = useState("");
+  const [pwd, setPwd] = useState("");
   const [busy, setBusy] = useState(false);
 
   async function confirm(id: number) {
+    if (!pwd) return flash(t("owner.enterPassword"));
     setBusy(true);
     try {
-      await api(`/contracts/${id}/confirm`, { method: "POST", body: { code: code || "000000" } });
+      await api(`/contracts/${id}/confirm`, { method: "POST", body: { password: pwd } });
       setConfirmId(null);
-      setCode("");
+      setPwd("");
       onChange();
-      flash("Shartnoma tasdiqlandi — PDF, QR va hash yaratildi.");
+      flash(t("owner.contractConfirmed"));
     } catch (e: any) {
       flash(e.message);
     } finally {
@@ -111,22 +115,22 @@ function ContractsList({ contracts, onChange, flash }: any) {
 
   function copyLink(token: string) {
     const url = `${window.location.origin}/sign/${token}`;
-    copyText(url).then((ok) => flash(ok ? "Havola nusxalandi." : "Nusxalab bo'lmadi — havolani qo'lda belgilang"));
+    copyText(url).then((ok) => flash(ok ? t("owner.linkCopied") : t("owner.copyFailed")));
   }
 
   async function revoke(id: number) {
-    if (!window.confirm("Shartnomani bekor qilasizmi? Bu qaytarilmaydi.")) return;
+    if (!window.confirm(t("owner.revokeConfirm"))) return;
     try {
       await api(`/contracts/${id}/revoke`, { method: "POST" });
       onChange();
-      flash("Shartnoma bekor qilindi.");
+      flash(t("owner.contractRevoked"));
     } catch (e: any) {
       flash(e.message);
     }
   }
 
   if (contracts.length === 0)
-    return <EmptyState Icon={IconUsers} title="Hali shartnoma yo'q" subtitle="«Yangi shartnoma» orqali birinchi havolani yarating." />;
+    return <EmptyState Icon={IconUsers} title={t("owner.emptyTitle")} subtitle={t("owner.emptySubtitle")} />;
 
   return (
     <div className="space-y-3">
@@ -136,8 +140,8 @@ function ContractsList({ contracts, onChange, flash }: any) {
             <div className="flex items-center gap-3">
               <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-500"><IconFile width={20} height={20} /></span>
               <div>
-                <div className="font-semibold text-brand-900">#{c.id} · {c.client_name || "Mijoz"}</div>
-                <div className="text-xs text-slate-400">{c.client_phone || "telefon yo'q"}</div>
+                <div className="font-semibold text-brand-900">#{c.id} · {c.client_name || t("owner.client")}</div>
+                <div className="text-xs text-slate-400">{c.client_phone || t("owner.noPhone")}</div>
               </div>
             </div>
             <StatusBadge status={c.status} />
@@ -145,13 +149,13 @@ function ContractsList({ contracts, onChange, flash }: any) {
 
           {(c.status === "sent" || c.status === "viewed") && (
             <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
-              <p className="mb-2 text-xs text-slate-500">Mijoz havolasi — mijozga yuboring (yoki o'zingiz ochib imzolang):</p>
+              <p className="mb-2 text-xs text-slate-500">{t("owner.clientLinkHint")}</p>
               <div className="flex flex-wrap gap-2">
                 <button onClick={() => copyLink(c.link_token)} className="btn-outline px-3 py-1.5 text-xs">
-                  <IconCopy width={14} height={14} /> Havolani nusxalash
+                  <IconCopy width={14} height={14} /> {t("owner.copyLink")}
                 </button>
                 <a href={`/sign/${c.link_token}`} target="_blank" className="btn-outline px-3 py-1.5 text-xs">
-                  <IconLink width={14} height={14} /> Ochish
+                  <IconLink width={14} height={14} /> {t("owner.open")}
                 </a>
               </div>
             </div>
@@ -160,15 +164,18 @@ function ContractsList({ contracts, onChange, flash }: any) {
           {c.status === "client_signed" && (
             <div className="mt-4 rounded-xl bg-violet-50/60 p-3">
               {confirmId === c.id ? (
-                <div className="flex flex-wrap items-center gap-2">
-                  <input className="input max-w-[220px]" placeholder="Tasdiqlash kodi (demo: 000000)" value={code} onChange={(e) => setCode(e.target.value)} />
-                  <button onClick={() => confirm(c.id)} className="btn-primary" disabled={busy}>{busy ? "..." : "Tasdiqlash"}</button>
-                  <button onClick={() => setConfirmId(null)} className="btn-ghost">Bekor</button>
+                <div>
+                  <p className="mb-2 text-sm text-violet-700">{t("owner.confirmPasswordPrompt")}</p>
+                  <form onSubmit={(e) => { e.preventDefault(); confirm(c.id); }} className="flex flex-wrap items-center gap-2">
+                    <input type="password" className="input max-w-[220px]" placeholder={t("owner.passwordPlaceholder")} value={pwd} onChange={(e) => setPwd(e.target.value)} autoFocus />
+                    <button className="btn-primary" disabled={busy}>{busy ? "..." : t("owner.confirm")}</button>
+                    <button type="button" onClick={() => { setConfirmId(null); setPwd(""); }} className="btn-ghost">{t("owner.cancel")}</button>
+                  </form>
                 </div>
               ) : (
                 <div className="flex items-center justify-between gap-3">
-                  <p className="text-sm text-violet-700">Mijoz imzoladi — tekshirib tasdiqlang.</p>
-                  <button onClick={() => setConfirmId(c.id)} className="btn-accent"><IconCheckCircle width={16} height={16} /> Tasdiqlash</button>
+                  <p className="text-sm text-violet-700">{t("owner.clientSignedReview")}</p>
+                  <button onClick={() => { setConfirmId(c.id); setPwd(""); }} className="btn-accent"><IconCheckCircle width={16} height={16} /> {t("owner.confirm")}</button>
                 </div>
               )}
             </div>
@@ -179,19 +186,19 @@ function ContractsList({ contracts, onChange, flash }: any) {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="text-xs text-slate-500">
                   <span className="font-mono font-semibold text-brand-900">{c.public_id}</span>
-                  {c.verification_code && <> · Kod: <b>{c.verification_code}</b></>}
+                  {c.verification_code && <> · {t("owner.code")}: <b>{c.verification_code}</b></>}
                 </div>
-                <span className="badge bg-emerald-50 text-emerald-700"><IconQr width={12} height={12} /> QR tayyor</span>
+                <span className="badge bg-emerald-50 text-emerald-700"><IconQr width={12} height={12} /> {t("owner.qrReady")}</span>
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
-                <a href={`${API_URL}/verify/${c.public_id}/pdf`} target="_blank" className="btn-outline px-3 py-1.5 text-xs">
+                <a href={`${API_URL}/verify/${c.public_id}/pdf?code=${c.verification_code || ""}`} target="_blank" className="btn-outline px-3 py-1.5 text-xs">
                   <IconDownload width={14} height={14} /> PDF
                 </a>
                 <a href={`/verify/${c.public_id}`} target="_blank" className="btn-outline px-3 py-1.5 text-xs">
-                  <IconQr width={14} height={14} /> Verifikatsiya
+                  <IconQr width={14} height={14} /> {t("owner.verification")}
                 </a>
                 <button onClick={() => revoke(c.id)} className="btn-ghost px-3 py-1.5 text-xs text-red-500 hover:bg-red-50">
-                  <IconXCircle width={14} height={14} /> Bekor qilish
+                  <IconXCircle width={14} height={14} /> {t("owner.revoke")}
                 </button>
               </div>
             </div>
@@ -199,7 +206,7 @@ function ContractsList({ contracts, onChange, flash }: any) {
 
           {c.status === "revoked" && (
             <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-600">
-              Bu shartnoma bekor qilingan — verifikatsiyada VERIFICATION FAILED ko'rsatiladi.
+              {t("owner.revokedNotice")}
             </div>
           )}
         </div>
@@ -209,18 +216,21 @@ function ContractsList({ contracts, onChange, flash }: any) {
 }
 
 function CreateSection({ templates, onCreated, flash, goList }: any) {
+  const { t } = useI18n();
   const [selected, setSelected] = useState<any | null>(null);
   const [values, setValues] = useState<Record<string, string>>({});
   const [client, setClient] = useState({ client_name: "", client_phone: "" });
+  const [accessCode, setAccessCode] = useState("");
   const [link, setLink] = useState("");
   const [busy, setBusy] = useState(false);
   const ownerVars = selected ? selected.variables.filter((v: any) => v.filled_by === "owner") : [];
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (!accessCode.trim()) return flash(t("owner.codeRequired"));
     setBusy(true);
     try {
-      const res = await api("/contracts", { method: "POST", body: { template_id: selected.id, variable_values: values, ...client } });
+      const res = await api("/contracts", { method: "POST", body: { template_id: selected.id, variable_values: values, ...client, access_code: accessCode.trim() } });
       setLink(res.client_url);
       onCreated();
     } catch (e: any) {
@@ -233,17 +243,23 @@ function CreateSection({ templates, onCreated, flash, goList }: any) {
   if (link) {
     return (
       <>
-        <PageHeader title="Havola tayyor" subtitle="Ushbu havolani mijozga Telegram/WhatsApp orqali yuboring." />
+        <PageHeader title={t("owner.linkReadyTitle")} subtitle={t("owner.linkReadySubtitle")} />
         <div className="card max-w-xl">
           <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600"><IconLink width={22} height={22} /></span>
-          <p className="mt-4 text-sm text-slate-500">Mijoz havolasi:</p>
+          <p className="mt-4 text-sm text-slate-500">{t("owner.clientLinkLabel")}</p>
           <div className="mt-2 flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2">
             <code className="flex-1 break-all text-sm text-brand-900">{link}</code>
-            <button onClick={() => copyText(link).then((ok) => flash(ok ? "Havola nusxalandi." : "Nusxalab bo'lmadi — qo'lda belgilang"))} className="btn-outline shrink-0 px-3 py-1.5"><IconCopy width={15} height={15} /> Nusxa</button>
+            <button onClick={() => copyText(link).then((ok) => flash(ok ? t("owner.linkCopied") : t("owner.copyFailedManual")))} className="btn-outline shrink-0 px-3 py-1.5"><IconCopy width={15} height={15} /> {t("owner.copy")}</button>
           </div>
+          {accessCode && (
+            <div className="mt-3 flex items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3">
+              <span className="text-sm text-amber-800">{t("owner.codeReminder")}: <b className="font-mono">{accessCode}</b></span>
+              <button onClick={() => copyText(accessCode).then((ok) => flash(ok ? t("owner.linkCopied") : t("owner.copyFailedManual")))} className="btn-outline shrink-0 px-2.5 py-1 text-xs"><IconCopy width={13} height={13} /></button>
+            </div>
+          )}
           <div className="mt-5 flex gap-2">
-            <button onClick={() => { setLink(""); setSelected(null); setValues({}); setClient({ client_name: "", client_phone: "" }); }} className="btn-outline">Yana yaratish</button>
-            <button onClick={goList} className="btn-primary">Shartnomalarga o'tish</button>
+            <button onClick={() => { setLink(""); setSelected(null); setValues({}); setClient({ client_name: "", client_phone: "" }); setAccessCode(""); }} className="btn-outline">{t("owner.createAnother")}</button>
+            <button onClick={goList} className="btn-primary">{t("owner.goToContracts")}</button>
           </div>
         </div>
       </>
@@ -252,24 +268,24 @@ function CreateSection({ templates, onCreated, flash, goList }: any) {
 
   return (
     <>
-      <PageHeader title="Yangi shartnoma" subtitle="Shablon tanlang, shartlarni kiriting — mijoz uchun havola yaratiladi." />
+      <PageHeader title={t("owner.newContractTitle")} subtitle={t("owner.newContractSubtitle")} />
       {templates.length === 0 ? (
-        <EmptyState Icon={IconFile} title="Shablon yo'q" subtitle="Admin sizning biznesingiz uchun shablon qo'shishi kerak." />
+        <EmptyState Icon={IconFile} title={t("owner.noTemplateTitle")} subtitle={t("owner.noTemplateSubtitle")} />
       ) : (
         <div className="card max-w-xl">
-          <label className="label">Shablon</label>
+          <label className="label">{t("owner.template")}</label>
           <select
             className="input"
             value={selected?.id || ""}
-            onChange={(e) => { const t = templates.find((x: any) => x.id === Number(e.target.value)); setSelected(t || null); setValues({}); }}
+            onChange={(e) => { const tpl = templates.find((x: any) => x.id === Number(e.target.value)); setSelected(tpl || null); setValues({}); }}
           >
-            <option value="">Tanlang</option>
-            {templates.map((t: any) => <option key={t.id} value={t.id}>{t.title}</option>)}
+            <option value="">{t("owner.select")}</option>
+            {templates.map((tpl: any) => <option key={tpl.id} value={tpl.id}>{tpl.title}</option>)}
           </select>
 
           {selected && (
             <form onSubmit={submit} className="mt-5 space-y-3">
-              {ownerVars.length > 0 && <p className="kicker">Siz to'ldiradigan maydonlar</p>}
+              {ownerVars.length > 0 && <p className="kicker">{t("owner.fieldsYouFill")}</p>}
               {ownerVars.map((v: any) => (
                 <div key={v.key}>
                   <label className="label">{v.label}</label>
@@ -281,14 +297,20 @@ function CreateSection({ templates, onCreated, flash, goList }: any) {
                   />
                 </div>
               ))}
-              {ownerVars.length === 0 && <p className="text-sm text-slate-400">Bu shablonda siz to'ldiradigan maydon yo'q.</p>}
+              {ownerVars.length === 0 && <p className="text-sm text-slate-400">{t("owner.noOwnerFields")}</p>}
               <div className="divider my-2" />
-              <p className="kicker">Mijoz (ixtiyoriy)</p>
+              <p className="kicker">{t("owner.clientOptional")}</p>
               <div className="grid grid-cols-2 gap-3">
-                <input className="input" placeholder="Mijoz ismi" value={client.client_name} onChange={(e) => setClient({ ...client, client_name: e.target.value })} />
-                <input className="input" placeholder="Telefon" value={client.client_phone} onChange={(e) => setClient({ ...client, client_phone: e.target.value })} />
+                <input className="input" placeholder={t("owner.clientNamePlaceholder")} value={client.client_name} onChange={(e) => setClient({ ...client, client_name: e.target.value })} />
+                <input className="input" placeholder={t("owner.phonePlaceholder")} value={client.client_phone} onChange={(e) => setClient({ ...client, client_phone: e.target.value })} />
               </div>
-              <button className="btn-primary mt-2 w-full py-3" disabled={busy}>{busy ? "Yaratilmoqda..." : <><IconLink width={16} height={16} /> Havola yaratish</>}</button>
+              <div className="divider my-2" />
+              <div>
+                <label className="label">{t("owner.accessCode")}</label>
+                <input className="input" placeholder={t("owner.accessCodePlaceholder")} value={accessCode} onChange={(e) => setAccessCode(e.target.value)} />
+                <p className="hint">{t("owner.accessCodeHint")}</p>
+              </div>
+              <button className="btn-primary mt-2 w-full py-3" disabled={busy}>{busy ? t("owner.creating") : <><IconLink width={16} height={16} /> {t("owner.createLink")}</>}</button>
             </form>
           )}
         </div>
@@ -298,6 +320,7 @@ function CreateSection({ templates, onCreated, flash, goList }: any) {
 }
 
 function SignatureSection({ flash }: any) {
+  const { t } = useI18n();
   const [current, setCurrent] = useState<{ signature_image: string | null; seal_image: string | null }>({ signature_image: null, seal_image: null });
   const [redraw, setRedraw] = useState(false);
 
@@ -312,7 +335,7 @@ function SignatureSection({ flash }: any) {
       await api("/contracts/seal/me", { method: "PUT", body: { signature_image: dataUrl } });
       await reload();
       setRedraw(false);
-      flash("Imzo saqlandi.");
+      flash(t("owner.signatureSaved"));
     } catch (e: any) { flash(e.message); }
   }
 
@@ -324,7 +347,7 @@ function SignatureSection({ flash }: any) {
       try {
         await api("/contracts/seal/me", { method: "PUT", body: { seal_image: reader.result } });
         await reload();
-        flash("Muhr saqlandi.");
+        flash(t("owner.sealSaved"));
       } catch (e: any) { flash(e.message); }
     };
     reader.readAsDataURL(file);
@@ -332,28 +355,28 @@ function SignatureSection({ flash }: any) {
 
   return (
     <>
-      <PageHeader title="Imzo va muhr" subtitle="Mijoz imzolagandan keyin shartnomani tasdiqlasangiz, shu imzo va muhr qo'yiladi." />
+      <PageHeader title={t("owner.signatureAndSealTitle")} subtitle={t("owner.signatureAndSealSubtitle")} />
       <div className="grid gap-5 md:grid-cols-2">
         {/* Signature */}
         <div className="card">
           <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-700">
-            <IconSignature width={18} height={18} className="text-brand" /> Imzo
-            {current.signature_image && !redraw && <span className="badge ml-auto bg-emerald-50 text-emerald-700"><IconCheckCircle width={13} height={13} /> Saqlangan</span>}
+            <IconSignature width={18} height={18} className="text-brand" /> {t("owner.signature")}
+            {current.signature_image && !redraw && <span className="badge ml-auto bg-emerald-50 text-emerald-700"><IconCheckCircle width={13} height={13} /> {t("owner.saved")}</span>}
           </div>
 
           {current.signature_image && !redraw ? (
             <div>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={current.signature_image} alt="Saqlangan imzo" className="h-44 w-full rounded-xl border border-slate-200 bg-white object-contain p-2" />
-              <button onClick={() => setRedraw(true)} className="btn-outline mt-3 w-full">Qayta chizish</button>
+              <img src={current.signature_image} alt={t("owner.savedSignatureAlt")} className="h-44 w-full rounded-xl border border-slate-200 bg-white object-contain p-2" />
+              <button onClick={() => setRedraw(true)} className="btn-outline mt-3 w-full">{t("owner.redraw")}</button>
             </div>
           ) : (
             <>
               <SignaturePad onChange={saveSignature} />
               {redraw && current.signature_image && (
-                <button onClick={() => setRedraw(false)} className="btn-ghost mt-1 px-2 py-1 text-xs">Bekor — eskisini saqlash</button>
+                <button onClick={() => setRedraw(false)} className="btn-ghost mt-1 px-2 py-1 text-xs">{t("owner.cancelKeepOld")}</button>
               )}
-              <p className="hint mt-2">Kompyuterda sichqoncha, telefonda barmoq bilan chizing. Chizilgach avtomatik saqlanadi.</p>
+              <p className="hint mt-2">{t("owner.signatureHint")}</p>
             </>
           )}
         </div>
@@ -361,23 +384,23 @@ function SignatureSection({ flash }: any) {
         {/* Stamp */}
         <div className="card">
           <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-700">
-            <IconStamp width={18} height={18} className="text-brand" /> Muhr (shtamp)
-            {current.seal_image && <span className="badge ml-auto bg-emerald-50 text-emerald-700"><IconCheckCircle width={13} height={13} /> Saqlangan</span>}
+            <IconStamp width={18} height={18} className="text-brand" /> {t("owner.seal")}
+            {current.seal_image && <span className="badge ml-auto bg-emerald-50 text-emerald-700"><IconCheckCircle width={13} height={13} /> {t("owner.saved")}</span>}
           </div>
 
           {current.seal_image ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={current.seal_image} alt="Muhr" className="mx-auto h-44 rounded-xl border border-slate-200 bg-white object-contain p-2" />
+            <img src={current.seal_image} alt={t("owner.sealAlt")} className="mx-auto h-44 rounded-xl border border-slate-200 bg-white object-contain p-2" />
           ) : (
             <div className="flex h-44 items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 text-sm text-slate-400">
-              Muhr yuklanmagan
+              {t("owner.sealNotUploaded")}
             </div>
           )}
           <label className="btn-outline mt-3 w-full cursor-pointer">
-            <IconStamp width={16} height={16} /> {current.seal_image ? "Muhrni almashtirish" : "Muhr rasmini yuklash"}
+            <IconStamp width={16} height={16} /> {current.seal_image ? t("owner.replaceSeal") : t("owner.uploadSeal")}
             <input type="file" accept="image/png,image/jpeg" className="hidden" onChange={onSealFile} />
           </label>
-          <p className="hint mt-2">PNG (shaffof fon tavsiya etiladi) yoki JPG.</p>
+          <p className="hint mt-2">{t("owner.sealHint")}</p>
         </div>
       </div>
     </>

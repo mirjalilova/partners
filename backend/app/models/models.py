@@ -101,6 +101,8 @@ class Contract(Base, TimestampMixin):
     client_data_encrypted: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     link_token: Mapped[str] = mapped_column(String(64), unique=True, index=True, nullable=False)
+    # Access code the owner sets and shares with the client; required to open the link
+    access_code: Mapped[str | None] = mapped_column(String(32), nullable=True)
     pdf_path: Mapped[str | None] = mapped_column(String(512), nullable=True)
     status: Mapped[ContractStatus] = mapped_column(
         Enum(ContractStatus), default=ContractStatus.draft, nullable=False
