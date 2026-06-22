@@ -42,7 +42,7 @@ export default function LoginForm({
       setAuth(res.access_token, res.role, res.business_id);
       router.push(redirectTo);
     } catch (e: any) {
-      setErr(e.message);
+      setErr(t(e.message));
     } finally {
       setLoading(false);
     }

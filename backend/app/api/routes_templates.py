@@ -14,10 +14,73 @@ from app.services.storage import storage
 router = APIRouter(prefix="/templates", tags=["templates"])
 
 
+def _pdf_to_html(data: bytes) -> str:
+    """Layout-aware PDF -> HTML so formatting survives the import:
+    larger font -> heading, bold font -> <strong>, page-centered line -> centered."""
+    import html as _html
+    import io
+
+    from pdfminer.high_level import extract_pages
+    from pdfminer.layout import LAParams, LTChar, LTTextContainer, LTTextLine
+
+    blocks: list[dict] = []
+    sizes: list[float] = []
+    for page in extract_pages(io.BytesIO(data), laparams=LAParams()):
+        page_blocks: list[dict] = []
+        for el in page:
+            if not isinstance(el, LTTextContainer):
+                continue
+            text = el.get_text().strip()
+            if not text:
+                continue
+            char_sizes: list[float] = []
+            bold = 0
+            total = 0
+            for line in el:
+                if not isinstance(line, LTTextLine):
+                    continue
+                for ch in line:
+                    if isinstance(ch, LTChar):
+                        char_sizes.append(round(ch.size, 1))
+                        total += 1
+                        if "bold" in (ch.fontname or "").lower():
+                            bold += 1
+            if not char_sizes:
+                continue
+            size = max(set(char_sizes), key=char_sizes.count)  # most common size in block
+            sizes.append(size)
+            page_blocks.append({
+                "text": text, "size": size, "y": el.y1, "bold": total and bold / total > 0.55,
+                "x0": el.x0, "right": page.width - el.x1, "pw": page.width,
+            })
+        page_blocks.sort(key=lambda b: -b["y"])  # top-to-bottom reading order
+        blocks.extend(page_blocks)
+
+    if not blocks:
+        return "<p></p>"
+    body_size = max(set(sizes), key=sizes.count)  # the most common size == body text
+    body_left = min(b["x0"] for b in blocks)  # the document's left margin (body text starts here)
+    out: list[str] = []
+    for b in blocks:
+        # Centered = starts inside the left margin (indented) AND left/right gaps are symmetric.
+        # A left paragraph (full-width OR short) starts at body_left (indent ≈ 0) -> not centered.
+        centered = (b["x0"] - body_left) > 0.012 * b["pw"] and abs(b["x0"] - b["right"]) < 0.05 * b["pw"]
+        content = _html.escape(" ".join(b["text"].split()))
+        style = ' style="text-align:center"' if centered else ""
+        if b["size"] >= body_size * 1.35:
+            out.append(f"<h1{style}>{content}</h1>")
+        elif b["size"] >= body_size * 1.12:
+            out.append(f"<h2{style}>{content}</h2>")
+        elif b["bold"]:
+            out.append(f"<p{style}><strong>{content}</strong></p>")
+        else:
+            out.append(f"<p{style}>{content}</p>")
+    return "".join(out)
+
+
 @router.post("/import", dependencies=[Depends(require_admin)])
 async def import_document(file: UploadFile = File(...)) -> dict:
-    """Open an uploaded .docx (-> HTML, formatting kept) or .pdf (-> text) in the editor."""
-    import html as _html
+    """Open an uploaded .docx (-> HTML, formatting kept) or .pdf (-> HTML, best-effort) in the editor."""
     import io
 
     data = await file.read()
@@ -32,12 +95,7 @@ async def import_document(file: UploadFile = File(...)) -> dict:
         html_out = re.sub(r"<p>\s*<strong>(.*?)</strong>\s*</p>", r"<h2>\1</h2>", html_out)
         return {"html": html_out}
     if name.endswith(".pdf"):
-        from pdfminer.high_level import extract_text
-
-        text = extract_text(io.BytesIO(data)) or ""
-        paras = [p.strip() for p in text.split("\n\n") if p.strip()]
-        body = "".join(f"<p>{_html.escape(p)}</p>" for p in paras) or "<p></p>"
-        return {"html": body}
+        return {"html": _pdf_to_html(data)}
     raise HTTPException(status_code=400, detail="Faqat .docx yoki .pdf qo'llab-quvvatlanadi")
 
 

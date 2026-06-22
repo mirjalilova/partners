@@ -40,7 +40,7 @@ export default function ProfileView({ role }: { role: "admin" | "owner" }) {
       await api("/auth/me", { method: "PATCH", body: form });
       load();
       flash(t("misc.profile.savedToast"));
-    } catch (e: any) { flash(e.message); }
+    } catch (e: any) { flash(t(e.message)); }
   }
 
   async function changePassword(e: React.FormEvent) {
@@ -50,7 +50,7 @@ export default function ProfileView({ role }: { role: "admin" | "owner" }) {
       await api("/auth/change-password", { method: "POST", body: pw });
       setPw({ current_password: "", new_password: "" });
       flash(t("misc.profile.passwordChangedToast"));
-    } catch (e: any) { setErr(e.message); }
+    } catch (e: any) { setErr(t(e.message)); }
   }
 
   const initials = (me?.full_name || "?").split(" ").map((s: string) => s[0]).slice(0, 2).join("").toUpperCase();

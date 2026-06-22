@@ -1,4 +1,5 @@
 """Client portal (no login) — works via a link token."""
+import hmac
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -70,7 +71,7 @@ def view_contract(token: str, request: Request, db: Session = Depends(get_db)) -
 def check_access(token: str, body: AccessCheck, request: Request, db: Session = Depends(get_db)) -> ClientContractView:
     """Verify the owner-set access code, then reveal the contract."""
     contract = _get_contract_by_token(db, token)
-    if not contract.access_code or body.code.strip() != contract.access_code:
+    if not contract.access_code or not hmac.compare_digest(body.code.strip(), contract.access_code):
         raise HTTPException(status_code=400, detail="Kirish kodi noto'g'ri")
     template = db.get(Template, contract.template_id)
     if contract.status == ContractStatus.sent:

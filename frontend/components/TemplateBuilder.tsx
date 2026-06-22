@@ -82,7 +82,7 @@ export default function TemplateBuilder({ businesses, lockedBusinessId, editTemp
       setTimeout(refreshEditor, 0);
       flash(t("owner.fileImported"));
     } catch (err: any) {
-      flash(err.message);
+      flash(t(err.message));
     }
   }
 
@@ -127,7 +127,7 @@ export default function TemplateBuilder({ businesses, lockedBusinessId, editTemp
         flash(`${t("owner.templateCreatedVars")} ${variables.map((v) => v.key).join(", ") || t("owner.noVars")}`);
       }
     } catch (e: any) {
-      setErr(e.message);
+      setErr(t(e.message));
     } finally {
       setBusy(false);
     }

@@ -89,6 +89,39 @@
     animation: cfFlash 1.3s ease;
     border-radius: 6px;
   }
+
+  /* Document preview — mirrors the generated PDF (_HTML_HEAD in services/pdf.py) so
+     the client sees EXACTLY what they sign. Inline styles (bold/center/color) win;
+     these only restore the block-level defaults Tailwind's preflight strips. */
+  .doc-page {
+    @apply mx-auto bg-white text-slate-900 shadow-card;
+    max-width: 820px;
+    padding: 56px 64px;
+    font-family: "Times New Roman", "Liberation Serif", Georgia, serif;
+    font-size: 16px;
+    line-height: 1.6;
+  }
+  .doc-content h1 { font-size: 24px; font-weight: 700; margin: 0 0 10px; }
+  .doc-content h2 { font-size: 19px; font-weight: 700; margin: 14px 0 6px; }
+  .doc-content h3 { font-size: 16.5px; font-weight: 700; margin: 10px 0 5px; }
+  .doc-content p { margin: 8px 0; min-height: 1em; }
+  .doc-content b, .doc-content strong { font-weight: 700; }
+  .doc-content i, .doc-content em { font-style: italic; }
+  .doc-content u { text-decoration: underline; }
+  .doc-content ul { list-style: disc; margin: 8px 0 8px 28px; }
+  .doc-content ol { list-style: decimal; margin: 8px 0 8px 28px; }
+  .doc-content li { margin: 3px 0; }
+  .doc-content table { border-collapse: collapse; margin: 12px 0; }
+  .doc-content table.cf-data td, .doc-content table.cf-data th,
+  .doc-content table:not(.cf-sign-table):not(.cf-verify-table) td,
+  .doc-content table:not(.cf-sign-table):not(.cf-verify-table) th {
+    border: 1px solid #999; padding: 5px 8px; vertical-align: top;
+  }
+  .doc-content img { max-width: 100%; height: auto; }
+  .doc-content hr { border: none; border-top: 1px solid #ccc; margin: 16px 0; }
+  @media (max-width: 640px) {
+    .doc-page { padding: 28px 22px; font-size: 15px; }
+  }
 }
 
 @keyframes cfFlash {

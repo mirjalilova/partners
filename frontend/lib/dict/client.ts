@@ -29,6 +29,9 @@ export const dictClient: DictFragment = {
   // Review before signing
   "client.reviewContract": { uz: "Shartnomani o'qing", en: "Review the contract", ru: "Ознакомьтесь с договором" },
   "client.reviewHint": { uz: "Quyidagi matn siz imzolaydigan shartnoma. O'qib chiqing, so'ng imzo qo'ying.", en: "Below is the contract you are about to sign. Read it, then sign.", ru: "Ниже — договор, который вы подписываете. Прочитайте, затем подпишите." },
+  "client.fullscreen": { uz: "To'liq ekran", en: "Fullscreen", ru: "На весь экран" },
+  "client.openFull": { uz: "Hujjatni to'liq ochish", en: "Open full document", ru: "Открыть документ полностью" },
+  "client.close": { uz: "Yopish", en: "Close", ru: "Закрыть" },
   // Verification code (to view the PDF / audit on the verify page)
   "client.enterVerificationCode": { uz: "Verification Code kiriting (hujjat pastida)", en: "Enter the Verification Code (printed on the document)", ru: "Введите Verification Code (указан в документе)" },
   "client.verificationCodeHint": { uz: "PDF va audit logni ko'rish uchun hujjatdagi 4 xonali kod kerak.", en: "The 4-digit code on the document is required to view the PDF and audit log.", ru: "Для просмотра PDF и журнала нужен 4-значный код с документа." },

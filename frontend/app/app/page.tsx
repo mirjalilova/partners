@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import DashboardShell, { EmptyState, PageHeader, StatCard } from "@/components/DashboardShell";
+import DateInput from "@/components/DateInput";
 import SignaturePad from "@/components/SignaturePad";
 import StatusBadge from "@/components/StatusBadge";
 import {
@@ -107,7 +108,7 @@ function ContractsList({ contracts, onChange, flash }: any) {
       onChange();
       flash(t("owner.contractConfirmed"));
     } catch (e: any) {
-      flash(e.message);
+      flash(t(e.message));
     } finally {
       setBusy(false);
     }
@@ -125,7 +126,7 @@ function ContractsList({ contracts, onChange, flash }: any) {
       onChange();
       flash(t("owner.contractRevoked"));
     } catch (e: any) {
-      flash(e.message);
+      flash(t(e.message));
     }
   }
 
@@ -234,7 +235,7 @@ function CreateSection({ templates, onCreated, flash, goList }: any) {
       setLink(res.client_url);
       onCreated();
     } catch (e: any) {
-      flash(e.message);
+      flash(t(e.message));
     } finally {
       setBusy(false);
     }
@@ -289,12 +290,16 @@ function CreateSection({ templates, onCreated, flash, goList }: any) {
               {ownerVars.map((v: any) => (
                 <div key={v.key}>
                   <label className="label">{v.label}</label>
-                  <input
-                    type={v.type === "date" ? "date" : v.type === "number" ? "number" : "text"}
-                    className="input"
-                    value={values[v.key] || ""}
-                    onChange={(e) => setValues({ ...values, [v.key]: e.target.value })}
-                  />
+                  {v.type === "date" ? (
+                    <DateInput value={values[v.key] || ""} onChange={(iso) => setValues({ ...values, [v.key]: iso })} />
+                  ) : (
+                    <input
+                      type={v.type === "number" ? "number" : "text"}
+                      className="input"
+                      value={values[v.key] || ""}
+                      onChange={(e) => setValues({ ...values, [v.key]: e.target.value })}
+                    />
+                  )}
                 </div>
               ))}
               {ownerVars.length === 0 && <p className="text-sm text-slate-400">{t("owner.noOwnerFields")}</p>}
@@ -302,7 +307,10 @@ function CreateSection({ templates, onCreated, flash, goList }: any) {
               <p className="kicker">{t("owner.clientOptional")}</p>
               <div className="grid grid-cols-2 gap-3">
                 <input className="input" placeholder={t("owner.clientNamePlaceholder")} value={client.client_name} onChange={(e) => setClient({ ...client, client_name: e.target.value })} />
-                <input className="input" placeholder={t("owner.phonePlaceholder")} value={client.client_phone} onChange={(e) => setClient({ ...client, client_phone: e.target.value })} />
+                <div className="flex">
+                  <span className="flex items-center rounded-l-lg border border-r-0 border-slate-300 bg-slate-50 px-3 text-sm text-slate-500">+998</span>
+                  <input className="input rounded-l-none" inputMode="numeric" placeholder="901234567" value={client.client_phone.replace(/^\+998/, "")} onChange={(e) => { const d = e.target.value.replace(/\D/g, "").slice(0, 9); setClient({ ...client, client_phone: d ? `+998${d}` : "" }); }} />
+                </div>
               </div>
               <div className="divider my-2" />
               <div>
@@ -336,7 +344,7 @@ function SignatureSection({ flash }: any) {
       await reload();
       setRedraw(false);
       flash(t("owner.signatureSaved"));
-    } catch (e: any) { flash(e.message); }
+    } catch (e: any) { flash(t(e.message)); }
   }
 
   function onSealFile(e: React.ChangeEvent<HTMLInputElement>) {
@@ -348,7 +356,7 @@ function SignatureSection({ flash }: any) {
         await api("/contracts/seal/me", { method: "PUT", body: { seal_image: reader.result } });
         await reload();
         flash(t("owner.sealSaved"));
-      } catch (e: any) { flash(e.message); }
+      } catch (e: any) { flash(t(e.message)); }
     };
     reader.readAsDataURL(file);
   }

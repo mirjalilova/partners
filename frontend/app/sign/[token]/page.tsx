@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 
+import DateInput from "@/components/DateInput";
+import DocViewer from "@/components/DocViewer";
 import Logo from "@/components/Logo";
 import SignaturePad from "@/components/SignaturePad";
 import { IconCheckCircle, IconFile, IconShield, IconSignature } from "@/components/icons";
@@ -75,7 +77,7 @@ export default function SignPage({ params }: { params: { token: string } }) {
   useEffect(() => {
     api(`/sign/${token}`, { auth: false })
       .then((v) => { setView(v); if (["client_signed", "owner_confirmed", "completed"].includes(v.status)) setStep("done"); })
-      .catch((e) => setLoadErr(e.message));
+      .catch((e) => setLoadErr(t(e.message)));
   }, [token]);
 
   async function checkAccess() {
@@ -84,7 +86,7 @@ export default function SignPage({ params }: { params: { token: string } }) {
       const full = await api(`/sign/${token}/access`, { method: "POST", auth: false, body: { code: accessInput } });
       setView(full);
       if (["client_signed", "owner_confirmed", "completed"].includes(full.status)) setStep("done");
-    } catch (e: any) { setErr(e.message); } finally { setBusy(false); }
+    } catch (e: any) { setErr(t(e.message)); } finally { setBusy(false); }
   }
 
   async function requestOtp() {
@@ -96,7 +98,7 @@ export default function SignPage({ params }: { params: { token: string } }) {
       const r = await api(`/sign/${token}/otp/request`, { method: "POST", auth: false, body: { phone } });
       setMockCode(r.mock_code);
       setStep("otp");
-    } catch (e: any) { setErr(e.message); } finally { setBusy(false); }
+    } catch (e: any) { setErr(t(e.message)); } finally { setBusy(false); }
   }
   async function verifyOtp() {
     setErr(""); setBusy(true);
@@ -111,7 +113,7 @@ export default function SignPage({ params }: { params: { token: string } }) {
         setPreviewHtml(p.html || "");
       } catch {}
       setStep("sign");
-    } catch (e: any) { setErr(e.message); } finally { setBusy(false); }
+    } catch (e: any) { setErr(t(e.message)); } finally { setBusy(false); }
   }
   async function submit() {
     setErr("");
@@ -120,7 +122,7 @@ export default function SignPage({ params }: { params: { token: string } }) {
     try {
       await api(`/sign/${token}/submit`, { method: "POST", auth: false, body: { client_name: fullName, client_phone: phone, client_values: buildClientValues(), signature_image: signature } });
       setStep("done");
-    } catch (e: any) { setErr(e.message); } finally { setBusy(false); }
+    } catch (e: any) { setErr(t(e.message)); } finally { setBusy(false); }
   }
 
   if (loadErr) return <Shell><div className="card text-center"><p className="text-red-600">{loadErr}</p></div></Shell>;
@@ -150,7 +152,7 @@ export default function SignPage({ params }: { params: { token: string } }) {
   const activeIdx = STEPS.findIndex((s) => s.key === step);
 
   return (
-    <Shell title={view.template_title}>
+    <Shell title={view.template_title} wide={step === "sign"}>
       {step !== "done" && (
         <div className="mb-6 flex items-center gap-2">
           {STEPS.map((s, i) => (
@@ -223,13 +225,17 @@ export default function SignPage({ params }: { params: { token: string } }) {
           {extraClientVars.map((v: any) => (
             <div key={v.key}>
               <label className="label">{v.label}</label>
-              <input
-                type={v.type === "date" ? "date" : v.type === "number" ? "number" : "text"}
-                className="input"
-                value={values[v.key] || ""}
-                onChange={(e) => setValues({ ...values, [v.key]: e.target.value })}
-                placeholder={v.key === "client_passport" ? "AB1234567" : ""}
-              />
+              {v.type === "date" ? (
+                <DateInput value={values[v.key] || ""} onChange={(iso) => setValues({ ...values, [v.key]: iso })} />
+              ) : (
+                <input
+                  type={v.type === "number" ? "number" : "text"}
+                  className="input"
+                  value={values[v.key] || ""}
+                  onChange={(e) => setValues({ ...values, [v.key]: e.target.value })}
+                  placeholder={v.key === "client_passport" ? "AB1234567" : ""}
+                />
+              )}
             </div>
           ))}
 
@@ -260,11 +266,7 @@ export default function SignPage({ params }: { params: { token: string } }) {
         <div className="card space-y-4">
           {previewHtml && (
             <div>
-              <p className="kicker mb-1">{t("client.reviewContract")}</p>
-              <div
-                className="max-h-[45vh] overflow-y-auto rounded-xl border border-slate-200 bg-white px-5 py-4 text-sm leading-relaxed [&_h1]:mb-2 [&_h1]:text-lg [&_h1]:font-bold [&_h2]:mt-2 [&_h2]:font-bold [&_h3]:font-bold [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-1.5 [&_ul]:list-disc [&_ul]:pl-6"
-                dangerouslySetInnerHTML={{ __html: previewHtml }}
-              />
+              <DocViewer html={previewHtml} label={t("client.reviewContract")} />
               <p className="hint mt-1">{t("client.reviewHint")}</p>
             </div>
           )}
@@ -281,17 +283,18 @@ export default function SignPage({ params }: { params: { token: string } }) {
   );
 }
 
-function Shell({ title, children }: { title?: string; children: React.ReactNode }) {
+function Shell({ title, wide, children }: { title?: string; wide?: boolean; children: React.ReactNode }) {
   const { t } = useI18n();
+  const max = wide ? "max-w-3xl" : "max-w-lg";
   return (
     <div className="min-h-screen bg-slate-50">
       <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-lg items-center justify-between px-4 py-3.5">
+        <div className={`mx-auto flex ${max} items-center justify-between px-4 py-3.5`}>
           <Logo />
           <span className="badge bg-brand/10 text-brand"><IconShield width={13} height={13} /> {t("client.secure")}</span>
         </div>
       </header>
-      <main className="mx-auto max-w-lg px-4 py-8">
+      <main className={`mx-auto ${max} px-4 py-8`}>
         {title && (
           <div className="mb-5 flex items-start gap-3">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand"><IconFile width={22} height={22} /></span>

@@ -24,7 +24,7 @@ export default function OwnerRegister() {
       setAuth(res.access_token, res.role, res.business_id);
       router.push("/app");
     } catch (e: any) {
-      setErr(e.message);
+      setErr(t(e.message));
     } finally {
       setLoading(false);
     }

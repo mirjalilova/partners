@@ -1,4 +1,6 @@
 """Public verification (when the QR is scanned) — no login required."""
+import hmac
+
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import FileResponse
 from sqlalchemy import select
@@ -26,8 +28,10 @@ def _get(db: Session, public_id: str) -> Contract:
 # NOTE: the /audit and /pdf routes are defined BEFORE the catch-all /{public_id:path}
 # so that a public_id containing "/" (e.g. "AA/1906-2-1") still routes correctly.
 def _check_code(contract, code: str) -> None:
-    """Sensitive resources (PDF, audit) require the Verification Code printed on the document."""
-    if not contract.verification_code or (code or "").strip() != contract.verification_code:
+    """Sensitive resources (PDF, audit) require the Verification Code printed on the document.
+    Constant-time compare to avoid leaking the code via response timing."""
+    expected = contract.verification_code or ""
+    if not expected or not hmac.compare_digest((code or "").strip(), expected):
         raise HTTPException(status_code=403, detail="Verification Code noto'g'ri")
 
 

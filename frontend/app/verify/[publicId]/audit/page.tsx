@@ -27,7 +27,7 @@ export default function AuditPage({ params }: { params: { publicId: string } }) 
 
   useEffect(() => {
     const code = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("code") || "" : "";
-    api(`/verify/${publicId}/audit?code=${encodeURIComponent(code)}`, { auth: false }).then(setLogs).catch((e) => setErr(e.message));
+    api(`/verify/${publicId}/audit?code=${encodeURIComponent(code)}`, { auth: false }).then(setLogs).catch((e) => setErr(t(e.message)));
   }, [publicId]);
 
   return (

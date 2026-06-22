@@ -25,7 +25,7 @@ export default function VerifyPage({ params }: { params: { publicId: string } })
   useEffect(() => {
     api(`/verify/${publicId}`, { auth: false })
       .then(setRes)
-      .catch((e) => setErr(e.message));
+      .catch((e) => setErr(t(e.message)));
   }, [publicId]);
 
   return (

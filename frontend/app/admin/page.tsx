@@ -154,7 +154,7 @@ function ContractDetailModal({ contractId, onClose, flash }: { contractId: numbe
   const [err, setErr] = useState("");
 
   useEffect(() => {
-    api(`/admin/contracts/${contractId}`).then(setD).catch((e) => setErr(e.message));
+    api(`/admin/contracts/${contractId}`).then(setD).catch((e) => setErr(t(e.message)));
   }, [contractId]);
 
   const fmt = (dt: string | null) => fmtDateTime(dt);
@@ -204,15 +204,21 @@ function ContractDetailModal({ contractId, onClose, flash }: { contractId: numbe
                 </div>
               ) : (
                 <div className="flex items-center gap-1 overflow-x-auto">
-                  {CONTRACT_STEPS.map((s, i) => (
-                    <div key={s.key} className="flex flex-1 items-center gap-1">
-                      <div className="flex flex-col items-center">
-                        <div className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${i < stepIdx ? "bg-emerald-500 text-white" : i === stepIdx ? "bg-brand text-white" : "bg-slate-200 text-slate-400"}`}>{i < stepIdx ? "✓" : i + 1}</div>
-                        <span className={`mt-1 whitespace-nowrap text-[10px] ${i <= stepIdx ? "font-medium text-brand-900" : "text-slate-400"}`}>{t(s.tkey)}</span>
+                  {CONTRACT_STEPS.map((s, i) => {
+                    // The terminal "completed" status means the final step is DONE, not "current"
+                    const isFinal = d.status === "completed";
+                    const done = i < stepIdx || (i === stepIdx && isFinal);
+                    const current = i === stepIdx && !isFinal;
+                    return (
+                      <div key={s.key} className="flex flex-1 items-center gap-1">
+                        <div className="flex flex-col items-center">
+                          <div className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${done ? "bg-emerald-500 text-white" : current ? "bg-brand text-white" : "bg-slate-200 text-slate-400"}`}>{done ? "✓" : i + 1}</div>
+                          <span className={`mt-1 whitespace-nowrap text-[10px] ${i <= stepIdx ? "font-medium text-brand-900" : "text-slate-400"}`}>{t(s.tkey)}</span>
+                        </div>
+                        {i < CONTRACT_STEPS.length - 1 && <span className={`h-0.5 flex-1 ${done ? "bg-emerald-400" : "bg-slate-200"}`} />}
                       </div>
-                      {i < CONTRACT_STEPS.length - 1 && <span className={`h-0.5 flex-1 ${i < stepIdx ? "bg-emerald-400" : "bg-slate-200"}`} />}
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
 
@@ -329,12 +335,12 @@ function PartnersSection({ businesses, templates, contracts, onChange, flash }: 
       setDetail(fresh);
       setEditOpen(false);
       onChange(); flash(t("admin.toast.partnerUpdated"));
-    } catch (e: any) { setErr(e.message); }
+    } catch (e: any) { setErr(t(e.message)); }
   }
 
   async function openPartner(id: number) {
     setSelectedId(id); setSubtab("templates"); setBuilding(false); setShowPass(false); setDetail(null);
-    try { setDetail(await api(`/admin/businesses/${id}`)); } catch (e: any) { flash(e.message); }
+    try { setDetail(await api(`/admin/businesses/${id}`)); } catch (e: any) { flash(t(e.message)); }
   }
   function back() { setSelectedId(null); setDetail(null); setBuilding(false); }
 
@@ -345,7 +351,7 @@ function PartnersSection({ businesses, templates, contracts, onChange, flash }: 
       setBiz({ name: "", owner_full_name: "", owner_email: "", owner_password: "", owner_phone: "" });
       setCreateOpen(false);
       onChange(); flash(t("admin.toast.partnerCreated"));
-    } catch (e: any) { setErr(e.message); }
+    } catch (e: any) { setErr(t(e.message)); }
   }
 
   // ---------- LIST VIEW ----------

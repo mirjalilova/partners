@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useState } from "react";
 import { dictAdmin } from "./dict/admin";
 import { dictClient } from "./dict/client";
 import { dictCore } from "./dict/core";
+import { dictErrors } from "./dict/errors";
 import { dictMisc } from "./dict/misc";
 import { dictOwner } from "./dict/owner";
 import type { Lang } from "./dict/types";
@@ -15,7 +16,7 @@ export const LANGS: { code: Lang; label: string; flag: string }[] = [
   { code: "ru", label: "Русский", flag: "🇷🇺" },
 ];
 
-const DICT = { ...dictCore, ...dictAdmin, ...dictOwner, ...dictClient, ...dictMisc };
+const DICT = { ...dictCore, ...dictAdmin, ...dictOwner, ...dictClient, ...dictMisc, ...dictErrors };
 
 const Ctx = createContext<{ lang: Lang; setLang: (l: Lang) => void; t: (k: string) => string }>({
   lang: "uz",
