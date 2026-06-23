@@ -5,6 +5,8 @@ export type OutlineItem = { index: number; level: number; text: string };
 
 export type RichEditorHandle = {
   insertVariable: (key: string, label: string) => void;
+  /** Insert the signature-block placeholder where the cursor is */
+  insertSignatureBlock: () => void;
   /** HTML text — variable chips are converted to {{key}} */
   getHTML: () => string;
   /** Variable keys currently used in the text */
@@ -44,12 +46,8 @@ const GROUPS: (Btn | null)[] = [
   { cmd: "redo", label: "↷", title: "Oldinga" },
 ];
 
-const FONT_SIZES = [
-  { v: "2", label: "Kichik" },
-  { v: "3", label: "Oddiy" },
-  { v: "5", label: "Katta" },
-  { v: "6", label: "Juda katta" },
-];
+// Point sizes — applied as inline `font-size` (pt), which LibreOffice honors in the PDF.
+const FONT_SIZES = ["8", "9", "10", "11", "12", "14", "16", "18", "20", "24", "28"];
 
 // A line that starts with "1.", "1.1.", "2)" — treated as a numbered section.
 const NUM_RE = /^\s*(\d+(?:\.\d+)*)[.)]\s+\S/;
@@ -96,6 +94,30 @@ const RichEditor = forwardRef<RichEditorHandle, { placeholder?: string; onChange
     saveSelection();
   }
 
+  // Apply an explicit point size to the selection. execCommand("fontSize") only
+  // supports the legacy 1-7 scale (which LibreOffice ignores), so we tag with size 7
+  // and convert those <font> nodes to <span style="font-size: Npt"> — honored in the PDF.
+  function applyFontSize(pt: string) {
+    const el = editorRef.current;
+    if (!el) return;
+    el.focus();
+    const sel = window.getSelection();
+    if (sel && savedRange.current) {
+      sel.removeAllRanges();
+      sel.addRange(savedRange.current);
+    }
+    if (!sel || sel.isCollapsed) return; // nothing selected — size applies to a selection
+    document.execCommand("fontSize", false, "7");
+    el.querySelectorAll('font[size="7"]').forEach((f) => {
+      const span = document.createElement("span");
+      span.style.fontSize = `${pt}pt`;
+      while (f.firstChild) span.appendChild(f.firstChild);
+      f.replaceWith(span);
+    });
+    saveSelection();
+    onChange?.();
+  }
+
   useImperativeHandle(ref, () => ({
     insertVariable(key, label) {
       const el = editorRef.current!;
@@ -127,12 +149,45 @@ const RichEditor = forwardRef<RichEditorHandle, { placeholder?: string; onChange
       }
       saveSelection();
     },
+    insertSignatureBlock() {
+      const el = editorRef.current!;
+      el.focus();
+      const sel = window.getSelection()!;
+      if (savedRange.current) {
+        sel.removeAllRanges();
+        sel.addRange(savedRange.current);
+      }
+      const block = document.createElement("span");
+      block.className = "cf-sigblock";
+      block.setAttribute("contenteditable", "false");
+      block.setAttribute("data-block", "signatures");
+      block.textContent = "✍️ IMZO BLOKI";
+      const space = document.createTextNode(" ");
+      const range = sel.rangeCount ? sel.getRangeAt(0) : null;
+      if (range && el.contains(range.commonAncestorContainer)) {
+        range.deleteContents();
+        range.insertNode(space);
+        range.insertNode(block);
+        range.setStartAfter(space);
+        range.collapse(true);
+        sel.removeAllRanges();
+        sel.addRange(range);
+      } else {
+        el.appendChild(block);
+        el.appendChild(space);
+      }
+      saveSelection();
+    },
     getHTML() {
       const clone = editorRef.current!.cloneNode(true) as HTMLElement;
       // Convert variable chips back to {{key}} — KEEP all user formatting (bold, align, color...)
       clone.querySelectorAll(".cf-var").forEach((node) => {
         const key = node.getAttribute("data-key") || "";
         node.replaceWith(document.createTextNode(`{{${key}}}`));
+      });
+      // Convert the signature-block chip back to its marker
+      clone.querySelectorAll(".cf-sigblock").forEach((node) => {
+        node.replaceWith(document.createTextNode("[[CF_SIGNATURES]]"));
       });
       return clone.innerHTML;
     },
@@ -148,10 +203,12 @@ const RichEditor = forwardRef<RichEditorHandle, { placeholder?: string; onChange
       if (editorRef.current) editorRef.current.innerHTML = html;
     },
     loadContent(html, labels = {}) {
-      const withChips = html.replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (_m, key) => {
-        const label = labels[key] || key;
-        return `<span class="cf-var" contenteditable="false" data-key="${key}">${label}</span>`;
-      });
+      const withChips = html
+        .replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (_m, key) => {
+          const label = labels[key] || key;
+          return `<span class="cf-var" contenteditable="false" data-key="${key}">${label}</span>`;
+        })
+        .replace(/\[\[CF_SIGNATURES\]\]/g, `<span class="cf-sigblock" contenteditable="false" data-block="signatures">✍️ IMZO BLOKI</span>`);
       if (editorRef.current) editorRef.current.innerHTML = withChips;
     },
     getOutline() {
@@ -187,14 +244,14 @@ const RichEditor = forwardRef<RichEditorHandle, { placeholder?: string; onChange
         <span className="mx-1 h-5 w-px bg-slate-300" />
         {/* Font size */}
         <select
-          title="Shrift o'lchami"
+          title="Shrift o'lchami (avval matnni belgilang)"
           onMouseDown={(e) => e.stopPropagation()}
-          onChange={(e) => { exec("fontSize", e.target.value); e.target.selectedIndex = 0; }}
+          onChange={(e) => { applyFontSize(e.target.value); e.target.selectedIndex = 0; }}
           className="h-8 rounded-md border border-slate-200 bg-white px-1 text-xs text-slate-600"
           defaultValue=""
         >
           <option value="" disabled>O'lcham</option>
-          {FONT_SIZES.map((f) => <option key={f.v} value={f.v}>{f.label}</option>)}
+          {FONT_SIZES.map((f) => <option key={f} value={f}>{f} pt</option>)}
         </select>
         {/* Text color */}
         <label title="Matn rangi" className="cf-toolbar-btn relative cursor-pointer">

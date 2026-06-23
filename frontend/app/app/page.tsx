@@ -44,7 +44,8 @@ export default function OwnerDashboard() {
       setTemplates(await api("/templates"));
       setContracts(await api("/contracts"));
     } catch (e: any) {
-      if (String(e.message).includes("401") || String(e.message).includes("Avtorizatsiya")) router.push("/app/login");
+      const m = String(e.message);
+      if (m.includes("401") || m.includes("Avtorizatsiya") || m.includes("faol emas")) router.push("/app/login");
     }
   }
   useEffect(() => {
@@ -222,6 +223,7 @@ function CreateSection({ templates, onCreated, flash, goList }: any) {
   const [values, setValues] = useState<Record<string, string>>({});
   const [client, setClient] = useState({ client_name: "", client_phone: "" });
   const [accessCode, setAccessCode] = useState("");
+  const [signatureRequired, setSignatureRequired] = useState(true);
   const [link, setLink] = useState("");
   const [busy, setBusy] = useState(false);
   const ownerVars = selected ? selected.variables.filter((v: any) => v.filled_by === "owner") : [];
@@ -231,7 +233,7 @@ function CreateSection({ templates, onCreated, flash, goList }: any) {
     if (!accessCode.trim()) return flash(t("owner.codeRequired"));
     setBusy(true);
     try {
-      const res = await api("/contracts", { method: "POST", body: { template_id: selected.id, variable_values: values, ...client, access_code: accessCode.trim() } });
+      const res = await api("/contracts", { method: "POST", body: { template_id: selected.id, variable_values: values, ...client, access_code: accessCode.trim(), client_signature_required: signatureRequired } });
       setLink(res.client_url);
       onCreated();
     } catch (e: any) {
@@ -251,6 +253,7 @@ function CreateSection({ templates, onCreated, flash, goList }: any) {
           <div className="mt-2 flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2">
             <code className="flex-1 break-all text-sm text-brand-900">{link}</code>
             <button onClick={() => copyText(link).then((ok) => flash(ok ? t("owner.linkCopied") : t("owner.copyFailedManual")))} className="btn-outline shrink-0 px-3 py-1.5"><IconCopy width={15} height={15} /> {t("owner.copy")}</button>
+            <a href={link} target="_blank" rel="noreferrer" className="btn-outline shrink-0 px-3 py-1.5"><IconLink width={15} height={15} /> {t("owner.open")}</a>
           </div>
           {accessCode && (
             <div className="mt-3 flex items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3">
@@ -259,7 +262,7 @@ function CreateSection({ templates, onCreated, flash, goList }: any) {
             </div>
           )}
           <div className="mt-5 flex gap-2">
-            <button onClick={() => { setLink(""); setSelected(null); setValues({}); setClient({ client_name: "", client_phone: "" }); setAccessCode(""); }} className="btn-outline">{t("owner.createAnother")}</button>
+            <button onClick={() => { setLink(""); setSelected(null); setValues({}); setClient({ client_name: "", client_phone: "" }); setAccessCode(""); setSignatureRequired(true); }} className="btn-outline">{t("owner.createAnother")}</button>
             <button onClick={goList} className="btn-primary">{t("owner.goToContracts")}</button>
           </div>
         </div>
@@ -317,6 +320,22 @@ function CreateSection({ templates, onCreated, flash, goList }: any) {
                 <label className="label">{t("owner.accessCode")}</label>
                 <input className="input" placeholder={t("owner.accessCodePlaceholder")} value={accessCode} onChange={(e) => setAccessCode(e.target.value)} />
                 <p className="hint">{t("owner.accessCodeHint")}</p>
+              </div>
+              <div className="divider my-2" />
+              <div className="flex items-start justify-between gap-3 rounded-xl bg-slate-50 p-3">
+                <div>
+                  <p className="text-sm font-medium text-slate-700">{t("owner.signatureRequired")}</p>
+                  <p className="hint mt-0.5">{signatureRequired ? t("owner.signatureRequiredOn") : t("owner.signatureRequiredOff")}</p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={signatureRequired}
+                  onClick={() => setSignatureRequired((v) => !v)}
+                  className={`relative mt-0.5 h-6 w-11 shrink-0 rounded-full transition ${signatureRequired ? "bg-brand" : "bg-slate-300"}`}
+                >
+                  <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${signatureRequired ? "left-[22px]" : "left-0.5"}`} />
+                </button>
               </div>
               <button className="btn-primary mt-2 w-full py-3" disabled={busy}>{busy ? t("owner.creating") : <><IconLink width={16} height={16} /> {t("owner.createLink")}</>}</button>
             </form>

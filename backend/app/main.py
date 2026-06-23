@@ -84,6 +84,8 @@ def _migrate() -> None:
         "ALTER TABLE contracts ADD COLUMN IF NOT EXISTS approved_at TIMESTAMP",
         "ALTER TABLE contracts ADD COLUMN IF NOT EXISTS revoked_at TIMESTAMP",
         "ALTER TABLE contracts ADD COLUMN IF NOT EXISTS access_code VARCHAR(32)",
+        "ALTER TABLE contracts ADD COLUMN IF NOT EXISTS client_signature_required BOOLEAN DEFAULT TRUE NOT NULL",
+        "ALTER TABLE businesses ADD COLUMN IF NOT EXISTS status VARCHAR(20) DEFAULT 'active' NOT NULL",
     ]
     with engine.begin() as conn:
         for sql in cols:

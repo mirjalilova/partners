@@ -74,7 +74,7 @@ export default function AdminDashboard() {
           </div>
           <div className="mt-6">
             <h2 className="mb-3 text-sm font-semibold text-slate-700">{t("admin.overview.recentContracts")}</h2>
-            <ContractsTable contracts={contracts.slice(0, 5)} flash={flash} />
+            <ContractsTable contracts={contracts.slice(0, 5)} businesses={businesses} flash={flash} />
           </div>
         </>
       )}
@@ -86,16 +86,17 @@ export default function AdminDashboard() {
       {active === "contracts" && (
         <>
           <PageHeader title={t("admin.contracts.title")} subtitle={t("admin.contracts.subtitle")} />
-          <ContractsTable contracts={contracts} flash={flash} />
+          <ContractsTable contracts={contracts} businesses={businesses} flash={flash} />
         </>
       )}
     </DashboardShell>
   );
 }
 
-function ContractsTable({ contracts, flash }: { contracts: any[]; flash?: (m: string) => void }) {
+function ContractsTable({ contracts, businesses = [], flash }: { contracts: any[]; businesses?: any[]; flash?: (m: string) => void }) {
   const { t } = useI18n();
   const [detailId, setDetailId] = useState<number | null>(null);
+  const partnerName = (id: number) => businesses.find((b: any) => b.id === id)?.name || "—";
   if (contracts.length === 0)
     return <EmptyState Icon={IconUsers} title={t("admin.contracts.empty")} subtitle={t("admin.contracts.emptySub")} />;
   return (
@@ -104,8 +105,9 @@ function ContractsTable({ contracts, flash }: { contracts: any[]; flash?: (m: st
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-slate-200 bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
-              <th className="px-5 py-3">{t("admin.table.contractId")}</th>
+              <th className="px-5 py-3">{t("admin.table.partner")}</th>
               <th className="px-5 py-3">{t("admin.table.client")}</th>
+              <th className="px-5 py-3">{t("admin.table.contractId")}</th>
               <th className="px-5 py-3">{t("admin.table.phone")}</th>
               <th className="px-5 py-3">{t("admin.table.status")}</th>
               <th className="px-5 py-3"></th>
@@ -114,8 +116,9 @@ function ContractsTable({ contracts, flash }: { contracts: any[]; flash?: (m: st
           <tbody>
             {contracts.map((c) => (
               <tr key={c.id} onClick={() => setDetailId(c.id)} className="cursor-pointer border-b border-slate-100 last:border-0 transition hover:bg-slate-50">
-                <td className="px-5 py-3.5 font-mono text-sm font-medium text-brand-900">{c.public_id || `#${c.id}`}</td>
+                <td className="px-5 py-3.5 font-medium text-brand-900">{partnerName(c.business_id)}</td>
                 <td className="px-5 py-3.5 font-medium text-slate-800">{c.client_name || "—"}</td>
+                <td className="px-5 py-3.5 font-mono text-sm text-slate-600">{c.public_id || `#${c.id}`}</td>
                 <td className="px-5 py-3.5 text-slate-500">{c.client_phone || "—"}</td>
                 <td className="px-5 py-3.5"><StatusBadge status={c.status} /></td>
                 <td className="px-5 py-3.5 text-right text-xs font-medium text-brand">{t("admin.table.details")}</td>
@@ -342,6 +345,15 @@ function PartnersSection({ businesses, templates, contracts, onChange, flash }: 
     setSelectedId(id); setSubtab("templates"); setBuilding(false); setShowPass(false); setDetail(null);
     try { setDetail(await api(`/admin/businesses/${id}`)); } catch (e: any) { flash(t(e.message)); }
   }
+
+  async function setStatus(status: string) {
+    try {
+      const fresh = await api(`/admin/businesses/${selectedId}`, { method: "PATCH", body: { status } });
+      setDetail(fresh);
+      onChange();
+      flash(t("admin.toast.statusUpdated"));
+    } catch (e: any) { flash(t(e.message)); }
+  }
   function back() { setSelectedId(null); setDetail(null); setBuilding(false); }
 
   async function createPartner(e: React.FormEvent) {
@@ -446,6 +458,11 @@ function PartnersSection({ businesses, templates, contracts, onChange, flash }: 
                 <span className="badge bg-brand/10 text-brand">ID #{selectedId}</span>
                 <span className="badge bg-violet-50 text-violet-700">{pTemplates.length} {t("admin.unit.templates")}</span>
                 <span className="badge bg-amber-50 text-amber-700">{pContracts.length} {t("admin.unit.contracts")}</span>
+                {(() => {
+                  const st = detail?.status || partner?.status || "active";
+                  const cls = st === "active" ? "bg-emerald-50 text-emerald-700" : st === "suspended" ? "bg-amber-100 text-amber-800" : "bg-red-50 text-red-700";
+                  return <span className={`badge ${cls}`}>{t(`admin.status.${st}`)}</span>;
+                })()}
               </div>
             </div>
           </div>
@@ -455,6 +472,29 @@ function PartnersSection({ businesses, templates, contracts, onChange, flash }: 
             </button>
           )}
         </div>
+
+        {detail && (
+          <div className="mt-5">
+            <p className="kicker mb-2">{t("admin.status.title")}</p>
+            <div className="flex flex-wrap items-center gap-2">
+              {(["active", "suspended", "blocked"] as const).map((st) => {
+                const on = (detail.status || "active") === st;
+                const tone = st === "active" ? "border-emerald-300 bg-emerald-50 text-emerald-700" : st === "suspended" ? "border-amber-300 bg-amber-50 text-amber-800" : "border-red-300 bg-red-50 text-red-700";
+                return (
+                  <button
+                    key={st}
+                    onClick={() => !on && setStatus(st)}
+                    disabled={on}
+                    className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${on ? `${tone} cursor-default ring-2 ring-offset-1 ring-current/20` : "border-slate-200 text-slate-500 hover:border-brand hover:text-brand"}`}
+                  >
+                    {t(`admin.status.${st}`)}
+                  </button>
+                );
+              })}
+            </div>
+            {(detail.status || "active") !== "active" && <p className="hint mt-1.5">{t("admin.status.blockedHint")}</p>}
+          </div>
+        )}
 
         {detail ? (
           <div className="mt-5">

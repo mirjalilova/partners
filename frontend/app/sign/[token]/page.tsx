@@ -117,10 +117,10 @@ export default function SignPage({ params }: { params: { token: string } }) {
   }
   async function submit() {
     setErr("");
-    if (!signature) return setErr(t("client.errSignatureRequired"));
+    if (view?.client_signature_required && !signature) return setErr(t("client.errSignatureRequired"));
     setBusy(true);
     try {
-      await api(`/sign/${token}/submit`, { method: "POST", auth: false, body: { client_name: fullName, client_phone: phone, client_values: buildClientValues(), signature_image: signature } });
+      await api(`/sign/${token}/submit`, { method: "POST", auth: false, body: { client_name: fullName, client_phone: phone, client_values: buildClientValues(), signature_image: signature || "" } });
       setStep("done");
     } catch (e: any) { setErr(t(e.message)); } finally { setBusy(false); }
   }
@@ -270,7 +270,10 @@ export default function SignPage({ params }: { params: { token: string } }) {
               <p className="hint mt-1">{t("client.reviewHint")}</p>
             </div>
           )}
-          <div className="flex items-center gap-2 text-sm font-medium text-slate-700"><IconSignature width={18} height={18} className="text-brand" /> {t("client.drawSignature")}</div>
+          <div className="flex items-center gap-2 text-sm font-medium text-slate-700">
+            <IconSignature width={18} height={18} className="text-brand" /> {t("client.drawSignature")}
+            {!view?.client_signature_required && <span className="text-xs font-normal text-slate-400">({t("client.optional")})</span>}
+          </div>
           <SignaturePad onChange={setSignature} />
           {err && <ErrBox>{err}</ErrBox>}
           <div className="flex gap-2">

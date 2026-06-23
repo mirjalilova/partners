@@ -70,6 +70,11 @@ export default function TemplateBuilder({ businesses, lockedBusinessId, editTemp
     setTimeout(refreshEditor, 0);
   }
 
+  function insertSignature() {
+    editor.current?.insertSignatureBlock();
+    setTimeout(refreshEditor, 0);
+  }
+
   async function onImport(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = "";
@@ -215,6 +220,16 @@ export default function TemplateBuilder({ businesses, lockedBusinessId, editTemp
               <FieldGroup title={t("owner.customFields")} Icon={IconPlus} fields={custom} used={used} onInsert={insert} fieldLabel={fieldLabel} />
             </>
           )}
+
+          <div className="my-3 divider" />
+          <button
+            type="button"
+            onClick={insertSignature}
+            className="flex w-full items-center justify-center gap-2 rounded-lg border border-brand/30 bg-brand/5 px-2.5 py-2 text-sm font-semibold text-brand transition hover:bg-brand/10"
+          >
+            ✍️ {t("owner.signatureBlock")}
+          </button>
+          <p className="hint">{t("owner.signatureBlockHint")}</p>
         </div>
 
         <form onSubmit={addCustom} className="card p-4">

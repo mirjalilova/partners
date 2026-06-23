@@ -12,6 +12,12 @@ class TemplateStatus(str, enum.Enum):
     archived = "archived"
 
 
+class BusinessStatus(str, enum.Enum):
+    active = "active"        # can log in and operate
+    suspended = "suspended"  # blocked from login + operations
+    blocked = "blocked"      # blocked from login + operations
+
+
 class ContractStatus(str, enum.Enum):
     draft = "draft"                   # BO created it, link not yet opened
     sent = "sent"                     # link created/sent

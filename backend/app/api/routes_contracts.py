@@ -45,6 +45,7 @@ def create_contract(
         client_name=body.client_name,
         client_phone=body.client_phone,
         access_code=(body.access_code or "").strip() or None,
+        client_signature_required=body.client_signature_required,
         link_token=secrets.token_urlsafe(24),
         verification_token=secrets.token_urlsafe(16),
         verification_code=f"{secrets.randbelow(10000):04d}",

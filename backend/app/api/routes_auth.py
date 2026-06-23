@@ -24,6 +24,9 @@ def _login(db: Session, email: str, password: str) -> Token:
     user = db.scalar(select(User).where(User.email == email))
     if not user or not verify_password(password, user.password_hash):
         raise HTTPException(status_code=401, detail="Email yoki parol noto'g'ri")
+    # Admin can suspend/block a partner — non-active owners cannot log in.
+    if user.role == UserRole.owner and user.business is not None and user.business.status != "active":
+        raise HTTPException(status_code=403, detail="Hisob faol emas (to'xtatilgan yoki bloklangan)")
     token = create_access_token(
         subject=user.id, role=user.role.value, extra={"business_id": user.business_id}
     )

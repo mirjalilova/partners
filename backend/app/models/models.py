@@ -1,6 +1,7 @@
 from datetime import datetime
 
 from sqlalchemy import (
+    Boolean,
     Enum,
     ForeignKey,
     Integer,
@@ -24,6 +25,9 @@ class Business(Base, TimestampMixin):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(255), nullable=False)
+    # active | suspended | blocked — admin-controlled; non-active blocks owner login/operations.
+    # Stored as plain text (not a native PG enum) to keep the lightweight migration simple.
+    status: Mapped[str] = mapped_column(String(20), default="active", server_default="active", nullable=False)
     # The admin (lawyer) opens a profile for each business
     owner_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
 
@@ -103,6 +107,8 @@ class Contract(Base, TimestampMixin):
     link_token: Mapped[str] = mapped_column(String(64), unique=True, index=True, nullable=False)
     # Access code the owner sets and shares with the client; required to open the link
     access_code: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    # Whether the client must draw a signature (owner chooses before sending; default yes)
+    client_signature_required: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     pdf_path: Mapped[str | None] = mapped_column(String(512), nullable=True)
     status: Mapped[ContractStatus] = mapped_column(
         Enum(ContractStatus), default=ContractStatus.draft, nullable=False

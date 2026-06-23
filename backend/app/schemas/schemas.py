@@ -58,6 +58,7 @@ class BusinessUpdate(BaseModel):
     owner_phone: str | None = None
     owner_position: str | None = None
     owner_password: str | None = None
+    status: str | None = None  # active | suspended | blocked
 
 
 class OwnerRegister(BaseModel):
@@ -72,6 +73,7 @@ class BusinessOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: int
     name: str
+    status: str = "active"
     owner_user_id: int | None
     created_at: datetime
 
@@ -79,6 +81,7 @@ class BusinessOut(BaseModel):
 class BusinessDetailOut(BaseModel):
     id: int
     name: str
+    status: str = "active"
     created_at: datetime
     owner_full_name: str | None = None
     owner_email: str | None = None
@@ -142,6 +145,7 @@ class ContractCreate(BaseModel):
     client_name: str | None = None
     client_phone: str | None = None
     access_code: str | None = None  # code the owner shares with the client to open the link
+    client_signature_required: bool = True  # owner toggles before sending; default required
 
 
 class ContractOut(BaseModel):
@@ -220,6 +224,7 @@ class ClientContractView(BaseModel):
     client_variables: list[VariableMeta]  # the ones the client must fill in
     owner_values: dict                    # the ones the BO pre-entered (for preview)
     needs_code: bool = False              # true if an access code is required first
+    client_signature_required: bool = True  # whether the client must draw a signature
 
 
 class AccessCheck(BaseModel):
@@ -236,7 +241,7 @@ class ClientSubmit(BaseModel):
     client_name: str
     client_phone: str
     client_values: dict          # client-side variables (passport, etc.)
-    signature_image: str         # canvas signature (data URL)
+    signature_image: str = ""    # canvas signature (data URL); may be empty if optional
 
 
 class OtpRequest(BaseModel):

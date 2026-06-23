@@ -39,4 +39,7 @@ def require_admin(user: User = Depends(get_current_user)) -> User:
 def require_owner(user: User = Depends(get_current_user)) -> User:
     if user.role != UserRole.owner:
         raise HTTPException(status_code=403, detail="Faqat business owner uchun")
+    # Admin can suspend/block a partner — non-active owners cannot operate.
+    if user.business is not None and user.business.status != "active":
+        raise HTTPException(status_code=403, detail="Hisob faol emas (to'xtatilgan yoki bloklangan)")
     return user

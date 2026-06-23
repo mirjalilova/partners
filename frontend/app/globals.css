@@ -85,6 +85,9 @@
   .cf-var {
     @apply mx-0.5 inline-flex items-center rounded-md bg-accent-soft px-1.5 py-0.5 align-baseline text-[13px] font-semibold text-brand-800 ring-1 ring-accent/40;
   }
+  .cf-sigblock {
+    @apply my-1 inline-flex select-none items-center rounded-md bg-brand/10 px-2 py-1 align-baseline text-[12px] font-bold uppercase tracking-wide text-brand ring-1 ring-brand/30;
+  }
   .cf-flash {
     animation: cfFlash 1.3s ease;
     border-radius: 6px;

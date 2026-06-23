@@ -6,6 +6,9 @@ export const dictOwner: DictFragment = {
   "owner.accessCodePlaceholder": { uz: "Masalan: 4521", en: "e.g. 4521", ru: "Например: 4521" },
   "owner.accessCodeHint": { uz: "Mijoz havolani ochganda shu kod so'raladi. Kodni mijozga alohida (SMS/qo'ng'iroq) yuboring.", en: "The client is asked for this code when opening the link. Send it separately (SMS/call).", ru: "Клиента попросят ввести этот код при открытии ссылки. Отправьте код отдельно (SMS/звонок)." },
   "owner.codeRequired": { uz: "Kirish kodini kiriting", en: "Enter an access code", ru: "Введите код доступа" },
+  "owner.signatureRequired": { uz: "Mijoz imzosi majburiy", en: "Client signature required", ru: "Подпись клиента обязательна" },
+  "owner.signatureRequiredOn": { uz: "Mijoz imzo qo'yishi shart.", en: "The client must draw a signature.", ru: "Клиент обязан поставить подпись." },
+  "owner.signatureRequiredOff": { uz: "Mijoz imzosiz ham yuborishi mumkin.", en: "The client may submit without a signature.", ru: "Клиент может отправить без подписи." },
   "owner.codeReminder": { uz: "Kirish kodi", en: "Access code", ru: "Код доступа" },
   // TemplateBuilder — document outline + import
   "owner.importFile": { uz: "Fayl yuklash", en: "Import file", ru: "Загрузить файл" },
@@ -97,6 +100,8 @@ export const dictOwner: DictFragment = {
   "owner.partnerFills": { uz: "Hamkor to'ldiradi", en: "Partner fills in", ru: "Заполняет партнёр" },
   "owner.clientFills": { uz: "Mijoz to'ldiradi", en: "Client fills in", ru: "Заполняет клиент" },
   "owner.customFields": { uz: "Maxsus maydonlar", en: "Custom fields", ru: "Дополнительные поля" },
+  "owner.signatureBlock": { uz: "Imzo bloki", en: "Signature block", ru: "Блок подписей" },
+  "owner.signatureBlockHint": { uz: "Imzo (Mijoz / Biznes egasi) shu joyda chiqadi. Qo'ymasangiz — hujjat oxirida.", en: "The signatures (Client / Business owner) render here. If omitted — at the end of the document.", ru: "Подписи (Клиент / Владелец бизнеса) появятся здесь. Если не вставить — в конце документа." },
   "owner.createNewField": { uz: "Yangi maydon yaratish", en: "Create a new field", ru: "Создать новое поле" },
   "owner.fieldNamePlaceholder": { uz: "Maydon nomi (masalan: Kafil F.I.O.)", en: "Field name (e.g. Guarantor full name)", ru: "Название поля (например: Ф.И.О. поручителя)" },
   "owner.typeText": { uz: "Matn", en: "Text", ru: "Текст" },

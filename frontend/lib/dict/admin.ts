@@ -22,6 +22,7 @@ export const dictAdmin: DictFragment = {
   // Contracts table
   "admin.table.contractId": { uz: "Contract ID", en: "Contract ID", ru: "ID договора" },
   "admin.table.client": { uz: "Mijoz", en: "Client", ru: "Клиент" },
+  "admin.table.partner": { uz: "Hamkor", en: "Partner", ru: "Партнёр" },
   "admin.table.phone": { uz: "Telefon", en: "Phone", ru: "Телефон" },
   "admin.table.status": { uz: "Holat", en: "Status", ru: "Статус" },
   "admin.table.details": { uz: "Batafsil →", en: "Details →", ru: "Подробнее →" },
@@ -78,6 +79,12 @@ export const dictAdmin: DictFragment = {
   "admin.toast.copiedSuffix": { uz: "nusxalandi.", en: "copied.", ru: "скопирован." },
   "admin.toast.partnerCreated": { uz: "Hamkor yaratildi.", en: "Partner created.", ru: "Партнёр создан." },
   "admin.toast.partnerUpdated": { uz: "Hamkor yangilandi.", en: "Partner updated.", ru: "Партнёр обновлён." },
+  "admin.toast.statusUpdated": { uz: "Status o'zgartirildi.", en: "Status changed.", ru: "Статус изменён." },
+  "admin.status.title": { uz: "Holat", en: "Status", ru: "Статус" },
+  "admin.status.active": { uz: "Faol", en: "Active", ru: "Активен" },
+  "admin.status.suspended": { uz: "To'xtatilgan", en: "Suspended", ru: "Приостановлен" },
+  "admin.status.blocked": { uz: "Bloklangan", en: "Blocked", ru: "Заблокирован" },
+  "admin.status.blockedHint": { uz: "Bu hamkor egasi tizimga kira olmaydi va shartnoma yubora olmaydi.", en: "This partner owner cannot log in or send contracts.", ru: "Этот владелец партнёра не может войти и отправлять договоры." },
 
   // Copy labels (used in "<label> copied." toast)
   "admin.copyLabel.name": { uz: "Ism", en: "Name", ru: "Имя" },

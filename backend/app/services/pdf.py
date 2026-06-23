@@ -23,6 +23,10 @@ _jinja_env = Environment(autoescape=select_autoescape(["html", "xml"]))
 # Only allow base64 image data URLs in <img src=...> to prevent injection.
 _DATA_IMG_RE = re.compile(r"^data:image/(png|jpeg|jpg|gif);base64,[A-Za-z0-9+/=\s]+$")
 
+# Where the owner placed the signature block in the template (via the editor's
+# "Imzo bloki" palette item). If present, signatures render there; otherwise at the end.
+SIG_MARKER = "[[CF_SIGNATURES]]"
+
 
 def _safe_img(src: str | None, alt: str, width: int) -> str:
     if src and _DATA_IMG_RE.match(src):
@@ -103,7 +107,9 @@ def format_iso_dates(d: dict) -> dict:
 
 def render_filled_html(content_html: str, context: dict) -> str:
     """Substitute variables into the template HTML (for on-screen preview, no signatures/QR)."""
-    return _jinja_env.from_string(content_html).render(**context)
+    body = _jinja_env.from_string(content_html).render(**context)
+    # The signature marker is a placeholder; don't show the raw token in the preview.
+    return body.replace(SIG_MARKER, "")
 
 
 def _verification_block(v: dict) -> str:
@@ -126,8 +132,13 @@ def render_html_contract_pdf(
 ) -> str:
     """Fill the HTML template's {{variables}} with values and render a PDF."""
     filled_body = _jinja_env.from_string(content_html).render(**context)
-    if signatures:
-        filled_body += _signatures_block(signatures)
+    sig_html = _signatures_block(signatures) if signatures else ""
+    if SIG_MARKER in filled_body:
+        # Owner placed the signature block explicitly — render it there.
+        filled_body = filled_body.replace(SIG_MARKER, sig_html)
+    elif sig_html:
+        # No marker — keep the old behavior: append at the end.
+        filled_body += sig_html
     if verification:
         filled_body += _verification_block(verification)
     full_html = _HTML_HEAD + filled_body + _HTML_TAIL

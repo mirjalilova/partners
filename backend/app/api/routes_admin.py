@@ -79,6 +79,7 @@ def business_detail(business_id: int, db: Session = Depends(get_db)) -> Business
     return BusinessDetailOut(
         id=business.id,
         name=business.name,
+        status=business.status,
         created_at=business.created_at,
         owner_full_name=owner.full_name if owner else None,
         owner_email=owner.email if owner else None,
@@ -98,6 +99,10 @@ def update_business(business_id: int, body: BusinessUpdate, db: Session = Depend
         raise HTTPException(status_code=404, detail="Hamkor topilmadi")
     if body.name is not None:
         business.name = body.name
+    if body.status is not None:
+        if body.status not in ("active", "suspended", "blocked"):
+            raise HTTPException(status_code=400, detail="Status noto'g'ri")
+        business.status = body.status
     owner = db.get(User, business.owner_user_id) if business.owner_user_id else None
     if owner:
         if body.owner_full_name is not None:

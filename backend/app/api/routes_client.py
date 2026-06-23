@@ -40,6 +40,7 @@ def _full_view(contract, template, status) -> ClientContractView:
         client_variables=client_vars,
         owner_values=contract.variable_values or {},
         needs_code=False,
+        client_signature_required=contract.client_signature_required,
     )
 
 
@@ -123,6 +124,8 @@ def submit_and_sign(
     contract = _get_contract_by_token(db, token)
     if contract.status in (ContractStatus.client_signed, ContractStatus.owner_confirmed, ContractStatus.completed):
         raise HTTPException(status_code=400, detail="Shartnoma allaqachon imzolangan")
+    if contract.client_signature_required and not (body.signature_image or "").strip():
+        raise HTTPException(status_code=400, detail="Imzo majburiy")
 
     # Confidential data is stored encrypted
     contract.client_name = body.client_name
