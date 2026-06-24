@@ -40,6 +40,11 @@ export default function TemplateBuilder({ businesses, lockedBusinessId, editTemp
   const [outline, setOutline] = useState<OutlineItem[]>([]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  // Word-like focus mode — hide the side panels and widen the document
+  const [focus, setFocus] = useState(false);
+  // Template name is asked at save time (keeps the editor area clean)
+  const [nameModalOpen, setNameModalOpen] = useState(false);
+  const [nameInput, setNameInput] = useState("");
 
   // custom field form
   const [cf, setCf] = useState<{ label: string; type: Field["type"]; filled_by: Field["filled_by"] }>({ label: "", type: "text", filled_by: "owner" });
@@ -70,8 +75,13 @@ export default function TemplateBuilder({ businesses, lockedBusinessId, editTemp
     setTimeout(refreshEditor, 0);
   }
 
-  function insertSignature() {
-    editor.current?.insertSignatureBlock();
+  function insertSignClient() {
+    editor.current?.insertSignClient();
+    setTimeout(refreshEditor, 0);
+  }
+
+  function insertSignOwner() {
+    editor.current?.insertSignOwner();
     setTimeout(refreshEditor, 0);
   }
 
@@ -110,13 +120,19 @@ export default function TemplateBuilder({ businesses, lockedBusinessId, editTemp
     insert(field);
   }
 
-  async function save() {
+  // Validate, then ask for the template name (at save time) if it isn't set yet.
+  function save() {
     setErr("");
     const content = editor.current?.getHTML() || "";
     if (!businessId) return setErr(t("owner.errSelectPartner"));
-    if (!title.trim()) return setErr(t("owner.errEnterTemplateName"));
     if (!content.replace(/<[^>]*>/g, "").trim()) return setErr(t("owner.errEnterContractText"));
+    if (title.trim()) return persist(title.trim());
+    setNameInput("");
+    setNameModalOpen(true);
+  }
 
+  async function persist(useTitle: string) {
+    const content = editor.current?.getHTML() || "";
     const usedKeys = editor.current?.getUsedKeys() || [];
     const variables: Field[] = usedKeys.map((k) => {
       const f = allFields.find((x) => x.key === k);
@@ -128,11 +144,11 @@ export default function TemplateBuilder({ businesses, lockedBusinessId, editTemp
     setBusy(true);
     try {
       if (editTemplate) {
-        await api(`/templates/${editTemplate.id}`, { method: "PUT", body: { title, content, variables } });
+        await api(`/templates/${editTemplate.id}`, { method: "PUT", body: { title: useTitle, content, variables } });
         onSaved();
         flash(t("owner.templateUpdated"));
       } else {
-        await api("/templates/builder", { method: "POST", body: { business_id: Number(businessId), title, content, variables } });
+        await api("/templates/builder", { method: "POST", body: { business_id: Number(businessId), title: useTitle, content, variables } });
         onSaved();
         flash(`${t("owner.templateCreatedVars")} ${variables.map((v) => v.key).join(", ") || t("owner.noVars")}`);
       }
@@ -143,10 +159,24 @@ export default function TemplateBuilder({ businesses, lockedBusinessId, editTemp
     }
   }
 
+  function confirmName() {
+    const n = nameInput.trim();
+    if (!n) return;
+    setTitle(n);
+    setNameModalOpen(false);
+    persist(n);
+  }
+
+  const gridCols = focus
+    ? "lg:grid-cols-1"
+    : fullscreen
+    ? "lg:grid-cols-[210px_1fr_340px]"
+    : "lg:grid-cols-[1fr_340px]";
+
   return (
-    <div className={`grid gap-5 ${fullscreen ? "h-full min-h-0 lg:grid-cols-[210px_1fr_340px]" : "lg:grid-cols-[1fr_340px]"}`}>
-      {/* Far left — document outline (sections), only in fullscreen */}
-      {fullscreen && (
+    <div className={`grid gap-5 ${fullscreen ? "h-full min-h-0" : ""} ${gridCols}`}>
+      {/* Far left — document outline (sections), only in fullscreen and not in focus mode */}
+      {fullscreen && !focus && (
         <aside className="hidden min-h-0 flex-col overflow-y-auto rounded-xl border border-slate-200 bg-white p-3 lg:flex">
           <p className="kicker mb-2">{t("owner.outline")}</p>
           {outline.length === 0 ? (
@@ -170,21 +200,16 @@ export default function TemplateBuilder({ businesses, lockedBusinessId, editTemp
 
       {/* Editor */}
       <div className={`flex flex-col gap-4 ${fullscreen ? "min-h-0" : ""}`}>
-        <div className={`card grid shrink-0 gap-3 ${lockedBusinessId ? "" : "sm:grid-cols-2"}`}>
-          {!lockedBusinessId && (
-            <div>
-              <label className="label">{t("owner.partner")}</label>
-              <select className="input" value={businessId} onChange={(e) => setBusinessId(e.target.value)}>
-                <option value="">{t("owner.select")}</option>
-                {businesses.map((b: any) => <option key={b.id} value={b.id}>{b.name}</option>)}
-              </select>
-            </div>
-          )}
-          <div>
-            <label className="label">{t("owner.templateName")}</label>
-            <input className="input" placeholder={t("owner.templateNamePlaceholder")} value={title} onChange={(e) => setTitle(e.target.value)} />
+        {/* Partner selector (only when not locked); the template name is asked at save time. */}
+        {!lockedBusinessId && (
+          <div className="card shrink-0">
+            <label className="label">{t("owner.partner")}</label>
+            <select className="input" value={businessId} onChange={(e) => setBusinessId(e.target.value)}>
+              <option value="">{t("owner.select")}</option>
+              {businesses.map((b: any) => <option key={b.id} value={b.id}>{b.name}</option>)}
+            </select>
           </div>
-        </div>
+        )}
 
         <div className={`flex flex-col ${fullscreen ? "min-h-0 flex-1" : ""}`}>
           <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
@@ -194,7 +219,10 @@ export default function TemplateBuilder({ businesses, lockedBusinessId, editTemp
                 <IconUpload width={13} height={13} /> {t("owner.importFile")}
                 <input type="file" accept=".docx,.pdf" className="hidden" onChange={onImport} />
               </label>
-              <span className="hidden text-xs text-slate-400 sm:inline">{t("owner.insertFieldHint")}</span>
+              <button type="button" onClick={() => setFocus((f) => !f)} className="btn-outline px-2.5 py-1 text-xs" title={focus ? t("owner.exitFocus") : t("owner.focusMode")}>
+                <span className="text-sm leading-none">⛶</span> {focus ? t("owner.exitFocus") : t("owner.focusMode")}
+              </button>
+              {!focus && <span className="hidden text-xs text-slate-400 sm:inline">{t("owner.insertFieldHint")}</span>}
             </div>
           </div>
           <div className={`mt-1.5 ${fullscreen ? "min-h-0 flex-1" : ""}`}>
@@ -210,7 +238,8 @@ export default function TemplateBuilder({ businesses, lockedBusinessId, editTemp
         </div>
       </div>
 
-      {/* Right — field palette */}
+      {/* Right — field palette (hidden in focus mode) */}
+      {!focus && (
       <aside className={`space-y-4 ${fullscreen ? "min-h-0 overflow-y-auto pr-1" : ""}`}>
         <div className="card p-4">
           <p className="kicker mb-2">{t("owner.clickToInsertField")}</p>
@@ -227,13 +256,23 @@ export default function TemplateBuilder({ businesses, lockedBusinessId, editTemp
           )}
 
           <div className="my-3 divider" />
-          <button
-            type="button"
-            onClick={insertSignature}
-            className="flex w-full items-center justify-center gap-2 rounded-lg border border-brand/30 bg-brand/5 px-2.5 py-2 text-sm font-semibold text-brand transition hover:bg-brand/10"
-          >
-            ✍️ {t("owner.signatureBlock")}
-          </button>
+          <p className="kicker mb-1.5">{t("owner.signatureBlock")}</p>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={insertSignClient}
+              className="flex items-center justify-center gap-1 rounded-lg border border-brand/30 bg-brand/5 px-2 py-2 text-xs font-semibold text-brand transition hover:bg-brand/10"
+            >
+              ✍️ {t("owner.signClient")}
+            </button>
+            <button
+              type="button"
+              onClick={insertSignOwner}
+              className="flex items-center justify-center gap-1 rounded-lg border border-brand/30 bg-brand/5 px-2 py-2 text-xs font-semibold text-brand transition hover:bg-brand/10"
+            >
+              ✍️ {t("owner.signOwner")}
+            </button>
+          </div>
           <p className="hint">{t("owner.signatureBlockHint")}</p>
           <button
             type="button"
@@ -262,6 +301,29 @@ export default function TemplateBuilder({ businesses, lockedBusinessId, editTemp
           <button className="btn-outline w-full"><IconPlus width={15} height={15} /> {t("owner.addAndInsert")}</button>
         </form>
       </aside>
+      )}
+
+      {/* Ask for the template name at save time */}
+      {nameModalOpen && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-900/50 p-4" onClick={() => setNameModalOpen(false)}>
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-card" onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-lg font-bold text-brand-900">{t("owner.templateName")}</h3>
+            <p className="mt-1 text-sm text-slate-500">{t("owner.templateNamePlaceholder")}</p>
+            <input
+              className="input mt-3"
+              autoFocus
+              placeholder={t("owner.templateNamePlaceholder")}
+              value={nameInput}
+              onChange={(e) => setNameInput(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter") confirmName(); }}
+            />
+            <div className="mt-4 flex justify-end gap-2">
+              <button onClick={() => setNameModalOpen(false)} className="btn-outline">{t("owner.cancel")}</button>
+              <button onClick={confirmName} disabled={!nameInput.trim() || busy} className="btn-primary">{busy ? t("owner.saving") : t("owner.saveTemplate")}</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

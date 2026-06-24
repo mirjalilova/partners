@@ -5,8 +5,12 @@ export type OutlineItem = { index: number; level: number; text: string };
 
 export type RichEditorHandle = {
   insertVariable: (key: string, label: string) => void;
-  /** Insert the signature-block placeholder where the cursor is */
+  /** Insert the combined (legacy) signature-block placeholder where the cursor is */
   insertSignatureBlock: () => void;
+  /** Insert the client-only signature zone */
+  insertSignClient: () => void;
+  /** Insert the owner-only signature zone */
+  insertSignOwner: () => void;
   /** Insert the partner-logo placeholder where the cursor is */
   insertLogoBlock: () => void;
   /** HTML text — variable chips are converted to {{key}} */
@@ -73,6 +77,11 @@ function outlineTargets(root: HTMLElement | null): { el: HTMLElement; level: num
   return out;
 }
 
+// HTML for a resizable signature zone chip (used when loading saved content)
+function zoneHtml(dataBlock: string, label: string, w?: string, h?: string): string {
+  return `<div class="cf-sign-zone-edit" contenteditable="false" data-block="${dataBlock}" style="width:${w || "320"}px;height:${h || "118"}px">${label}</div>`;
+}
+
 const RichEditor = forwardRef<RichEditorHandle, { placeholder?: string; onChange?: () => void }>(function RichEditor(
   { placeholder = "Shartnoma matnini shu yerga yozing...", onChange },
   ref
@@ -120,6 +129,74 @@ const RichEditor = forwardRef<RichEditorHandle, { placeholder?: string; onChange
     onChange?.();
   }
 
+  // Insert a non-editable block chip (signatures / logo) at the cursor.
+  function insertChip(className: string, dataBlock: string, label: string) {
+    const el = editorRef.current;
+    if (!el) return;
+    el.focus();
+    const sel = window.getSelection()!;
+    if (savedRange.current) {
+      sel.removeAllRanges();
+      sel.addRange(savedRange.current);
+    }
+    const block = document.createElement("span");
+    block.className = className;
+    block.setAttribute("contenteditable", "false");
+    block.setAttribute("data-block", dataBlock);
+    block.textContent = label;
+    const space = document.createTextNode(" ");
+    const range = sel.rangeCount ? sel.getRangeAt(0) : null;
+    if (range && el.contains(range.commonAncestorContainer)) {
+      range.deleteContents();
+      range.insertNode(space);
+      range.insertNode(block);
+      range.setStartAfter(space);
+      range.collapse(true);
+      sel.removeAllRanges();
+      sel.addRange(range);
+    } else {
+      el.appendChild(block);
+      el.appendChild(space);
+    }
+    saveSelection();
+    onChange?.();
+  }
+
+  // Insert a RESIZABLE signature zone box (the author drags its corner to set the area).
+  function insertSignZone(dataBlock: string, label: string) {
+    const el = editorRef.current;
+    if (!el) return;
+    el.focus();
+    const sel = window.getSelection()!;
+    if (savedRange.current) {
+      sel.removeAllRanges();
+      sel.addRange(savedRange.current);
+    }
+    const zone = document.createElement("div");
+    zone.className = "cf-sign-zone-edit";
+    zone.setAttribute("contenteditable", "false");
+    zone.setAttribute("data-block", dataBlock);
+    zone.style.width = "320px";
+    zone.style.height = "118px";
+    zone.textContent = label;
+    const space = document.createTextNode(" ");
+    const range = sel.rangeCount ? sel.getRangeAt(0) : null;
+    if (range && el.contains(range.commonAncestorContainer)) {
+      range.deleteContents();
+      range.insertNode(space);
+      range.insertNode(zone);
+      range.setStartAfter(space);
+      range.collapse(true);
+      sel.removeAllRanges();
+      sel.addRange(range);
+    } else {
+      el.appendChild(zone);
+      el.appendChild(space);
+    }
+    saveSelection();
+    onChange?.();
+  }
+
   useImperativeHandle(ref, () => ({
     insertVariable(key, label) {
       const el = editorRef.current!;
@@ -152,62 +229,16 @@ const RichEditor = forwardRef<RichEditorHandle, { placeholder?: string; onChange
       saveSelection();
     },
     insertSignatureBlock() {
-      const el = editorRef.current!;
-      el.focus();
-      const sel = window.getSelection()!;
-      if (savedRange.current) {
-        sel.removeAllRanges();
-        sel.addRange(savedRange.current);
-      }
-      const block = document.createElement("span");
-      block.className = "cf-sigblock";
-      block.setAttribute("contenteditable", "false");
-      block.setAttribute("data-block", "signatures");
-      block.textContent = "✍️ IMZO BLOKI";
-      const space = document.createTextNode(" ");
-      const range = sel.rangeCount ? sel.getRangeAt(0) : null;
-      if (range && el.contains(range.commonAncestorContainer)) {
-        range.deleteContents();
-        range.insertNode(space);
-        range.insertNode(block);
-        range.setStartAfter(space);
-        range.collapse(true);
-        sel.removeAllRanges();
-        sel.addRange(range);
-      } else {
-        el.appendChild(block);
-        el.appendChild(space);
-      }
-      saveSelection();
+      insertChip("cf-sigblock", "signatures", "✍️ IMZO BLOKI");
+    },
+    insertSignClient() {
+      insertSignZone("sign-client", "✍️ MIJOZ IMZOSI");
+    },
+    insertSignOwner() {
+      insertSignZone("sign-owner", "✍️ BIZNES IMZOSI");
     },
     insertLogoBlock() {
-      const el = editorRef.current!;
-      el.focus();
-      const sel = window.getSelection()!;
-      if (savedRange.current) {
-        sel.removeAllRanges();
-        sel.addRange(savedRange.current);
-      }
-      const block = document.createElement("span");
-      block.className = "cf-logoblock";
-      block.setAttribute("contenteditable", "false");
-      block.setAttribute("data-block", "logo");
-      block.textContent = "🖼️ LOGO";
-      const space = document.createTextNode(" ");
-      const range = sel.rangeCount ? sel.getRangeAt(0) : null;
-      if (range && el.contains(range.commonAncestorContainer)) {
-        range.deleteContents();
-        range.insertNode(space);
-        range.insertNode(block);
-        range.setStartAfter(space);
-        range.collapse(true);
-        sel.removeAllRanges();
-        sel.addRange(range);
-      } else {
-        el.appendChild(block);
-        el.appendChild(space);
-      }
-      saveSelection();
+      insertChip("cf-logoblock", "logo", "🖼️ LOGO");
     },
     getHTML() {
       const clone = editorRef.current!.cloneNode(true) as HTMLElement;
@@ -216,9 +247,18 @@ const RichEditor = forwardRef<RichEditorHandle, { placeholder?: string; onChange
         const key = node.getAttribute("data-key") || "";
         node.replaceWith(document.createTextNode(`{{${key}}}`));
       });
-      // Convert the signature-block chip back to its marker
+      // Legacy combined signature chip -> marker
       clone.querySelectorAll(".cf-sigblock").forEach((node) => {
         node.replaceWith(document.createTextNode("[[CF_SIGNATURES]]"));
+      });
+      // Resizable signature zones -> marker carrying the author's chosen size (px)
+      clone.querySelectorAll(".cf-sign-zone-edit").forEach((node) => {
+        const zel = node as HTMLElement;
+        const b = zel.getAttribute("data-block");
+        const w = Math.round(parseFloat(zel.style.width) || 320);
+        const h = Math.round(parseFloat(zel.style.height) || 118);
+        const tag = b === "sign-owner" ? "CF_SIGN_OWNER" : "CF_SIGN_CLIENT";
+        node.replaceWith(document.createTextNode(`[[${tag}:${w}x${h}]]`));
       });
       // Convert the logo-block chip back to its marker
       clone.querySelectorAll(".cf-logoblock").forEach((node) => {
@@ -243,6 +283,8 @@ const RichEditor = forwardRef<RichEditorHandle, { placeholder?: string; onChange
           const label = labels[key] || key;
           return `<span class="cf-var" contenteditable="false" data-key="${key}">${label}</span>`;
         })
+        .replace(/\[\[CF_SIGN_CLIENT(?::(\d+)x(\d+))?\]\]/g, (_m, w, h) => zoneHtml("sign-client", "✍️ MIJOZ IMZOSI", w, h))
+        .replace(/\[\[CF_SIGN_OWNER(?::(\d+)x(\d+))?\]\]/g, (_m, w, h) => zoneHtml("sign-owner", "✍️ BIZNES IMZOSI", w, h))
         .replace(/\[\[CF_SIGNATURES\]\]/g, `<span class="cf-sigblock" contenteditable="false" data-block="signatures">✍️ IMZO BLOKI</span>`)
         .replace(/\[\[CF_LOGO\]\]/g, `<span class="cf-logoblock" contenteditable="false" data-block="logo">🖼️ LOGO</span>`);
       if (editorRef.current) editorRef.current.innerHTML = withChips;

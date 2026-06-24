@@ -91,6 +91,13 @@
   .cf-logoblock {
     @apply my-1 inline-flex select-none items-center rounded-md bg-violet-100 px-2 py-1 align-baseline text-[12px] font-bold uppercase tracking-wide text-violet-700 ring-1 ring-violet-300;
   }
+  /* Resizable signature zone — drag the bottom-right corner to set the area */
+  .cf-sign-zone-edit {
+    @apply my-1 mr-2 inline-block select-none overflow-hidden rounded-md border-2 border-dashed border-brand/50 bg-brand/5 p-2 align-top text-[11px] font-bold uppercase tracking-wide text-brand;
+    resize: both;
+    min-width: 120px;
+    min-height: 60px;
+  }
   .cf-flash {
     animation: cfFlash 1.3s ease;
     border-radius: 6px;
