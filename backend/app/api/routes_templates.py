@@ -25,7 +25,7 @@ def _pdf_to_html(data: bytes) -> str:
 
     blocks: list[dict] = []
     sizes: list[float] = []
-    for page in extract_pages(io.BytesIO(data), laparams=LAParams()):
+    for pi, page in enumerate(extract_pages(io.BytesIO(data), laparams=LAParams())):
         page_blocks: list[dict] = []
         for el in page:
             if not isinstance(el, LTTextContainer):
@@ -50,8 +50,8 @@ def _pdf_to_html(data: bytes) -> str:
             size = max(set(char_sizes), key=char_sizes.count)  # most common size in block
             sizes.append(size)
             page_blocks.append({
-                "text": text, "size": size, "y": el.y1, "bold": total and bold / total > 0.55,
-                "x0": el.x0, "right": page.width - el.x1, "pw": page.width,
+                "text": text, "size": size, "y": el.y1, "y0": el.y0, "bold": bool(total and bold / total > 0.55),
+                "x0": el.x0, "right": page.width - el.x1, "pw": page.width, "page": pi,
             })
         page_blocks.sort(key=lambda b: -b["y"])  # top-to-bottom reading order
         blocks.extend(page_blocks)
@@ -60,16 +60,48 @@ def _pdf_to_html(data: bytes) -> str:
         return "<p></p>"
     body_size = max(set(sizes), key=sizes.count)  # the most common size == body text
     body_left = min(b["x0"] for b in blocks)  # the document's left margin (body text starts here)
+
+    def classify(b: dict) -> dict:
+        b["centered"] = (b["x0"] - body_left) > 0.012 * b["pw"] and abs(b["x0"] - b["right"]) < 0.05 * b["pw"]
+        b["heading"] = b["size"] >= body_size * 1.12
+        b["plain"] = not b["heading"] and not b["bold"] and not b["centered"]
+        return b
+
+    def ends_sentence(text: str) -> bool:
+        return text.rstrip().endswith((".", "!", "?", ":", ";", "»", ")"))
+
+    # pdfminer often splits a wrapped paragraph into one block per visual line. Re-join
+    # consecutive plain body lines (same page, similar size) when the previous line does
+    # not end a sentence — otherwise the output looks loose/oversized.
+    merged: list[dict] = []
+    for b in (classify(x) for x in blocks):
+        prev = merged[-1] if merged else None
+        gap = (prev["y0"] - b["y"]) if prev is not None else 999  # whitespace between prev bottom & current top
+        if (
+            prev is not None and prev["page"] == b["page"]
+            and prev["plain"] and b["plain"]
+            and abs(b["size"] - prev["size"]) < 0.6
+            and 0 <= gap < 0.9 * body_size  # tight line spacing -> same paragraph
+            and not ends_sentence(prev["text"])
+        ):
+            prev["text"] = prev["text"].rstrip() + " " + b["text"].lstrip()
+            prev["y0"] = b["y0"]  # extend the merged block's bottom
+        else:
+            merged.append(b)
+
     out: list[str] = []
-    for b in blocks:
-        # Centered = starts inside the left margin (indented) AND left/right gaps are symmetric.
-        # A left paragraph (full-width OR short) starts at body_left (indent ≈ 0) -> not centered.
-        centered = (b["x0"] - body_left) > 0.012 * b["pw"] and abs(b["x0"] - b["right"]) < 0.05 * b["pw"]
+    for b in merged:
         content = _html.escape(" ".join(b["text"].split()))
-        style = ' style="text-align:center"' if centered else ""
+        # Preserve the SOURCE font size (clamped) as inline pt so the output matches the
+        # original instead of snapping to the document default.
+        sz = max(8, min(30, round(b["size"])))
+        rules = [f"font-size:{sz}pt"]
+        if b["centered"]:
+            rules.append("text-align:center")
+        style = f' style="{";".join(rules)}"'
         if b["size"] >= body_size * 1.35:
             out.append(f"<h1{style}>{content}</h1>")
-        elif b["size"] >= body_size * 1.12:
+        elif b["heading"]:
             out.append(f"<h2{style}>{content}</h2>")
         elif b["bold"]:
             out.append(f"<p{style}><strong>{content}</strong></p>")
@@ -82,20 +114,29 @@ def _pdf_to_html(data: bytes) -> str:
 async def import_document(file: UploadFile = File(...)) -> dict:
     """Open an uploaded .docx (-> HTML, formatting kept) or .pdf (-> HTML, best-effort) in the editor."""
     import io
+    import re
 
     data = await file.read()
     name = (file.filename or "").lower()
     if name.endswith(".docx"):
-        import re
-
         import mammoth
 
-        html_out = mammoth.convert_to_html(io.BytesIO(data)).value or "<p></p>"
+        try:
+            html_out = mammoth.convert_to_html(io.BytesIO(data)).value or "<p></p>"
+        except Exception:
+            raise HTTPException(status_code=400, detail="Faylni o'qib bo'lmadi (buzilgan bo'lishi mumkin)")
         # A fully-bold paragraph is a section title -> make it a heading (shows in the outline)
         html_out = re.sub(r"<p>\s*<strong>(.*?)</strong>\s*</p>", r"<h2>\1</h2>", html_out)
         return {"html": html_out}
     if name.endswith(".pdf"):
-        return {"html": _pdf_to_html(data)}
+        try:
+            html_out = _pdf_to_html(data)
+        except Exception:
+            raise HTTPException(status_code=400, detail="PDF o'qib bo'lmadi (buzilgan yoki himoyalangan bo'lishi mumkin)")
+        # Scanned/image-only PDFs have no extractable text.
+        if len(re.sub(r"<[^>]+>", "", html_out).strip()) < 10:
+            raise HTTPException(status_code=400, detail="PDF dan matn topilmadi (skaner qilingan rasm bo'lishi mumkin)")
+        return {"html": html_out}
     raise HTTPException(status_code=400, detail="Faqat .docx yoki .pdf qo'llab-quvvatlanadi")
 
 

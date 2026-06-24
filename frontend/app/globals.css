@@ -88,6 +88,9 @@
   .cf-sigblock {
     @apply my-1 inline-flex select-none items-center rounded-md bg-brand/10 px-2 py-1 align-baseline text-[12px] font-bold uppercase tracking-wide text-brand ring-1 ring-brand/30;
   }
+  .cf-logoblock {
+    @apply my-1 inline-flex select-none items-center rounded-md bg-violet-100 px-2 py-1 align-baseline text-[12px] font-bold uppercase tracking-wide text-violet-700 ring-1 ring-violet-300;
+  }
   .cf-flash {
     animation: cfFlash 1.3s ease;
     border-radius: 6px;

@@ -26,6 +26,8 @@ _DATA_IMG_RE = re.compile(r"^data:image/(png|jpeg|jpg|gif);base64,[A-Za-z0-9+/=\
 # Where the owner placed the signature block in the template (via the editor's
 # "Imzo bloki" palette item). If present, signatures render there; otherwise at the end.
 SIG_MARKER = "[[CF_SIGNATURES]]"
+# Where the owner placed the partner logo (via the "Logo bloki" palette item).
+LOGO_MARKER = "[[CF_LOGO]]"
 
 
 def _safe_img(src: str | None, alt: str, width: int) -> str:
@@ -105,33 +107,93 @@ def format_iso_dates(d: dict) -> dict:
     return out
 
 
-def render_filled_html(content_html: str, context: dict) -> str:
+def _logo_block(logo: str | None) -> str:
+    """Centered partner logo (data URL)."""
+    img = _safe_img(logo, "logo", 170)
+    return f'<div style="text-align:center;margin:6pt 0">{img}</div>' if img else ""
+
+
+def render_filled_html(content_html: str, context: dict, logo: str | None = None) -> str:
     """Substitute variables into the template HTML (for on-screen preview, no signatures/QR)."""
     body = _jinja_env.from_string(content_html).render(**context)
-    # The signature marker is a placeholder; don't show the raw token in the preview.
+    # Markers are placeholders; render the logo for the preview, drop the signature token.
+    body = body.replace(LOGO_MARKER, _logo_block(logo))
     return body.replace(SIG_MARKER, "")
 
 
 def _verification_block(v: dict) -> str:
-    """QR + Contract ID + Verification Code — the document authenticity mark."""
+    """Last-page authenticity mark — bigger QR + the verification note."""
     return (
-        '<hr style="margin-top:26pt"/>'
+        '<hr style="margin-top:22pt"/>'
         '<table class="cf-verify-table"><tr>'
-        f'<td style="width:120px">{_safe_img(v["qr"], "QR", 110)}</td>'
+        f'<td style="width:130px">{_safe_img(v["qr"], "QR", 120)}</td>'
         '<td style="padding-left:14pt">'
         f'<div class="cf-cid">Contract ID: {html.escape(v["public_id"])}</div>'
-        f'<div class="cf-code">Verification Code: {html.escape(v["code"])}</div>'
-        f'<div class="cf-note">Mazkur hujjat haqiqiyligini QR kod yoki Verification Code orqali '
-        f'<b>{html.escape(v["url"])}</b> manzilida tekshirish mumkin.</div>'
+        f'<div class="cf-code">Tasdiqlash kodi: {html.escape(v["code"])}</div>'
+        '<div class="cf-note">Ushbu hujjat Contract App tizimida elektron shaklda yaratilgan va '
+        'tasdiqlangan. Hujjat haqiqiyligini QR-kodni skaner qilish yoki tasdiqlash kodini kiritish '
+        'orqali tekshirishingiz mumkin.</div>'
+        f'<div class="cf-note"><b>{html.escape(v["url"])}</b></div>'
         "</td></tr></table>"
     )
 
 
+def _add_page_footers(pdf_bytes: bytes, qr_data_url: str, public_id: str, code: str) -> bytes:
+    """Stamp every page with "N / total"; pages before the last also get a small QR + code
+    (the last page already carries the bigger verification block). Best-effort — returns the
+    original bytes unchanged on any failure."""
+    try:
+        import base64
+        from io import BytesIO
+
+        from pypdf import PdfReader, PdfWriter
+        from reportlab.lib.utils import ImageReader
+        from reportlab.pdfgen import canvas as _canvas
+
+        reader = PdfReader(BytesIO(pdf_bytes))
+        total = len(reader.pages)
+        qr_img = None
+        if qr_data_url and "," in qr_data_url:
+            qr_img = ImageReader(BytesIO(base64.b64decode(qr_data_url.split(",", 1)[1])))
+        writer = PdfWriter()
+        for i, page in enumerate(reader.pages):
+            w = float(page.mediabox.width)
+            h = float(page.mediabox.height)
+            buf = BytesIO()
+            c = _canvas.Canvas(buf, pagesize=(w, h))
+            margin = 22
+            is_last = i == total - 1
+            if qr_img is not None and not is_last:
+                qsz = 32
+                c.drawImage(qr_img, w - margin - qsz, margin, qsz, qsz, mask="auto")
+                c.setFont("Helvetica", 6)
+                c.setFillGray(0.45)
+                c.drawRightString(w - margin - qsz - 5, margin + qsz / 2 - 2, f"{public_id} | Kod: {code}")
+            c.setFont("Helvetica", 8)
+            c.setFillGray(0.45)
+            c.drawCentredString(w / 2, margin / 2 + 3, f"{i + 1} / {total}")
+            c.save()
+            buf.seek(0)
+            page.merge_page(PdfReader(buf).pages[0])
+            writer.add_page(page)
+        out = BytesIO()
+        writer.write(out)
+        return out.getvalue()
+    except Exception:
+        return pdf_bytes
+
+
 def render_html_contract_pdf(
-    content_html: str, context: dict, signatures: dict | None = None, verification: dict | None = None
+    content_html: str,
+    context: dict,
+    signatures: dict | None = None,
+    verification: dict | None = None,
+    logo: str | None = None,
 ) -> str:
     """Fill the HTML template's {{variables}} with values and render a PDF."""
     filled_body = _jinja_env.from_string(content_html).render(**context)
+    # Partner logo where the owner placed it (drop the token if no logo is set).
+    filled_body = filled_body.replace(LOGO_MARKER, _logo_block(logo))
     sig_html = _signatures_block(signatures) if signatures else ""
     if SIG_MARKER in filled_body:
         # Owner placed the signature block explicitly — render it there.
@@ -146,7 +208,12 @@ def render_html_contract_pdf(
         html_path = Path(tmp) / "contract.html"
         html_path.write_text(full_html, encoding="utf-8")
         pdf_path = _html_to_pdf(str(html_path), tmp)
-        return storage.save_bytes(Path(pdf_path).read_bytes(), subdir="contracts", suffix=".pdf")
+        pdf_bytes = Path(pdf_path).read_bytes()
+        if verification:
+            pdf_bytes = _add_page_footers(
+                pdf_bytes, verification.get("qr", ""), verification.get("public_id", ""), verification.get("code", "")
+            )
+        return storage.save_bytes(pdf_bytes, subdir="contracts", suffix=".pdf")
 
 
 def _docx_to_pdf(docx_path: str, out_dir: str) -> str:

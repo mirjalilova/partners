@@ -261,3 +261,4 @@ class OwnerConfirm(BaseModel):
 class SealUpsert(BaseModel):
     signature_image: str | None = None
     seal_image: str | None = None
+    logo_image: str | None = None

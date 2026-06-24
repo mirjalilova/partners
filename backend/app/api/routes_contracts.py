@@ -152,8 +152,8 @@ def confirm_contract(
 
     template = db.get(Template, contract.template_id)
     if template.content:
-        # Main method — manually created HTML template (with QR + signatures)
-        pdf_path = render_html_contract_pdf(template.content, context, signatures, verification)
+        # Main method — manually created HTML template (with QR + signatures + logo)
+        pdf_path = render_html_contract_pdf(template.content, context, signatures, verification, logo=seal.logo_image if seal else None)
     else:
         # Legacy method — .docx file
         pdf_path = render_contract_pdf(template.docx_file_path, context)
@@ -208,6 +208,7 @@ def get_seal(db: Session = Depends(get_db), owner: User = Depends(require_owner)
     return {
         "signature_image": seal.signature_image if seal else None,
         "seal_image": seal.seal_image if seal else None,
+        "logo_image": seal.logo_image if seal else None,
     }
 
 
@@ -224,5 +225,7 @@ def upsert_seal(
         seal.signature_image = body.signature_image
     if body.seal_image is not None:
         seal.seal_image = body.seal_image
+    if body.logo_image is not None:
+        seal.logo_image = body.logo_image
     db.commit()
     return {"ok": True}

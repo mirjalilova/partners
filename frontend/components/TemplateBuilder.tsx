@@ -75,6 +75,11 @@ export default function TemplateBuilder({ businesses, lockedBusinessId, editTemp
     setTimeout(refreshEditor, 0);
   }
 
+  function insertLogo() {
+    editor.current?.insertLogoBlock();
+    setTimeout(refreshEditor, 0);
+  }
+
   async function onImport(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = "";
@@ -230,6 +235,14 @@ export default function TemplateBuilder({ businesses, lockedBusinessId, editTemp
             ✍️ {t("owner.signatureBlock")}
           </button>
           <p className="hint">{t("owner.signatureBlockHint")}</p>
+          <button
+            type="button"
+            onClick={insertLogo}
+            className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg border border-violet-300 bg-violet-50 px-2.5 py-2 text-sm font-semibold text-violet-700 transition hover:bg-violet-100"
+          >
+            🖼️ {t("owner.logoBlock")}
+          </button>
+          <p className="hint">{t("owner.logoBlockHint")}</p>
         </div>
 
         <form onSubmit={addCustom} className="card p-4">

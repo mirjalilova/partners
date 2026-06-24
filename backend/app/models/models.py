@@ -151,9 +151,10 @@ class BusinessSeal(Base, TimestampMixin):
     business_id: Mapped[int] = mapped_column(
         ForeignKey("businesses.id"), unique=True, nullable=False
     )
-    # Signature and seal the BO saved in advance (base64/data URL)
+    # Signature, seal and logo the BO saved in advance (base64/data URL)
     signature_image: Mapped[str | None] = mapped_column(Text, nullable=True)
     seal_image: Mapped[str | None] = mapped_column(Text, nullable=True)
+    logo_image: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     business: Mapped["Business"] = relationship(back_populates="seal")
 

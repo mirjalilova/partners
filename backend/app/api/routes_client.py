@@ -97,7 +97,9 @@ def preview_contract(token: str, body: ClientPreview, db: Session = Depends(get_
     merged_client["client_name"] = body.client_name or ""
     merged_client["client_phone"] = body.client_phone or ""
     ctx.update(format_iso_dates(merged_client))
-    return {"html": render_filled_html(template.content, ctx)}
+    from app.models.models import BusinessSeal
+    seal = db.scalar(select(BusinessSeal).where(BusinessSeal.business_id == contract.business_id))
+    return {"html": render_filled_html(template.content, ctx, logo=seal.logo_image if seal else None)}
 
 
 @router.post("/{token}/otp/request")

@@ -31,5 +31,8 @@ export const dictErrors: DictFragment = {
   "Avtorizatsiya talab qilinadi": { uz: "Avtorizatsiya talab qilinadi", en: "Authorization required", ru: "Требуется авторизация" },
   "Ruxsat yo'q": { uz: "Ruxsat yo'q", en: "Access denied", ru: "Доступ запрещён" },
   "Faqat .docx yoki .pdf qo'llab-quvvatlanadi": { uz: "Faqat .docx yoki .pdf qo'llab-quvvatlanadi", en: "Only .docx or .pdf is supported", ru: "Поддерживаются только .docx или .pdf" },
+  "Faylni o'qib bo'lmadi (buzilgan bo'lishi mumkin)": { uz: "Faylni o'qib bo'lmadi (buzilgan bo'lishi mumkin)", en: "Could not read the file (it may be corrupted)", ru: "Не удалось прочитать файл (возможно, повреждён)" },
+  "PDF o'qib bo'lmadi (buzilgan yoki himoyalangan bo'lishi mumkin)": { uz: "PDF o'qib bo'lmadi (buzilgan yoki himoyalangan bo'lishi mumkin)", en: "Could not read the PDF (it may be corrupted or protected)", ru: "Не удалось прочитать PDF (возможно, повреждён или защищён)" },
+  "PDF dan matn topilmadi (skaner qilingan rasm bo'lishi mumkin)": { uz: "PDF dan matn topilmadi (skaner qilingan rasm bo'lishi mumkin)", en: "No text found in the PDF (it may be a scanned image)", ru: "В PDF не найден текст (возможно, это скан-изображение)" },
   "Bu sahifa boshqa rol uchun mo'ljallangan": { uz: "Bu sahifa boshqa rol uchun mo'ljallangan", en: "This page is for a different role", ru: "Эта страница для другой роли" },
 };

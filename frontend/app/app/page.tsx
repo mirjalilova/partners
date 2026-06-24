@@ -36,7 +36,7 @@ export default function OwnerDashboard() {
   const [me, setMe] = useState<any>(null);
   const [templates, setTemplates] = useState<any[]>([]);
   const [contracts, setContracts] = useState<any[]>([]);
-  const [toast, setToast] = useState("");
+  const [toast, setToast] = useState<{ msg: string; kind: "success" | "error" } | null>(null);
 
   async function load() {
     try {
@@ -52,9 +52,9 @@ export default function OwnerDashboard() {
     load();
   }, []);
 
-  function flash(m: string) {
-    setToast(m);
-    setTimeout(() => setToast(""), 5000);
+  function flash(m: string, kind: "success" | "error" = "success") {
+    setToast({ msg: m, kind });
+    setTimeout(() => setToast(null), 5000);
   }
 
   const pending = contracts.filter((c) => c.status === "client_signed").length;
@@ -63,8 +63,8 @@ export default function OwnerDashboard() {
   return (
     <DashboardShell role="owner" userLabel={me?.full_name || me?.email || "Owner"} nav={NAV} active={active} onNav={setActive} onLogout={logout}>
       {toast && (
-        <div className="mb-4 flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-700">
-          <IconCheckCircle width={16} height={16} /> {toast}
+        <div className={`mb-4 flex items-center gap-2 rounded-lg border px-4 py-2.5 text-sm ${toast.kind === "error" ? "border-red-200 bg-red-50 text-red-700" : "border-emerald-200 bg-emerald-50 text-emerald-700"}`}>
+          {toast.kind === "error" ? <IconXCircle width={16} height={16} /> : <IconCheckCircle width={16} height={16} />} {toast.msg}
         </div>
       )}
 
@@ -100,7 +100,7 @@ function ContractsList({ contracts, onChange, flash }: any) {
   const [busy, setBusy] = useState(false);
 
   async function confirm(id: number) {
-    if (!pwd) return flash(t("owner.enterPassword"));
+    if (!pwd) return flash(t("owner.enterPassword"), "error");
     setBusy(true);
     try {
       await api(`/contracts/${id}/confirm`, { method: "POST", body: { password: pwd } });
@@ -109,7 +109,7 @@ function ContractsList({ contracts, onChange, flash }: any) {
       onChange();
       flash(t("owner.contractConfirmed"));
     } catch (e: any) {
-      flash(t(e.message));
+      flash(t(e.message), "error");
     } finally {
       setBusy(false);
     }
@@ -127,7 +127,7 @@ function ContractsList({ contracts, onChange, flash }: any) {
       onChange();
       flash(t("owner.contractRevoked"));
     } catch (e: any) {
-      flash(t(e.message));
+      flash(t(e.message), "error");
     }
   }
 
@@ -230,14 +230,14 @@ function CreateSection({ templates, onCreated, flash, goList }: any) {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!accessCode.trim()) return flash(t("owner.codeRequired"));
+    if (!accessCode.trim()) return flash(t("owner.codeRequired"), "error");
     setBusy(true);
     try {
       const res = await api("/contracts", { method: "POST", body: { template_id: selected.id, variable_values: values, ...client, access_code: accessCode.trim(), client_signature_required: signatureRequired } });
       setLink(res.client_url);
       onCreated();
     } catch (e: any) {
-      flash(t(e.message));
+      flash(t(e.message), "error");
     } finally {
       setBusy(false);
     }
@@ -348,7 +348,7 @@ function CreateSection({ templates, onCreated, flash, goList }: any) {
 
 function SignatureSection({ flash }: any) {
   const { t } = useI18n();
-  const [current, setCurrent] = useState<{ signature_image: string | null; seal_image: string | null }>({ signature_image: null, seal_image: null });
+  const [current, setCurrent] = useState<{ signature_image: string | null; seal_image: string | null; logo_image: string | null }>({ signature_image: null, seal_image: null, logo_image: null });
   const [redraw, setRedraw] = useState(false);
 
   async function reload() {
@@ -363,7 +363,7 @@ function SignatureSection({ flash }: any) {
       await reload();
       setRedraw(false);
       flash(t("owner.signatureSaved"));
-    } catch (e: any) { flash(t(e.message)); }
+    } catch (e: any) { flash(t(e.message), "error"); }
   }
 
   function onSealFile(e: React.ChangeEvent<HTMLInputElement>) {
@@ -375,7 +375,21 @@ function SignatureSection({ flash }: any) {
         await api("/contracts/seal/me", { method: "PUT", body: { seal_image: reader.result } });
         await reload();
         flash(t("owner.sealSaved"));
-      } catch (e: any) { flash(t(e.message)); }
+      } catch (e: any) { flash(t(e.message), "error"); }
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function onLogoFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        await api("/contracts/seal/me", { method: "PUT", body: { logo_image: reader.result } });
+        await reload();
+        flash(t("owner.logoSaved"));
+      } catch (e: any) { flash(t(e.message), "error"); }
     };
     reader.readAsDataURL(file);
   }
@@ -428,6 +442,27 @@ function SignatureSection({ flash }: any) {
             <input type="file" accept="image/png,image/jpeg" className="hidden" onChange={onSealFile} />
           </label>
           <p className="hint mt-2">{t("owner.sealHint")}</p>
+        </div>
+
+        {/* Logo */}
+        <div className="card">
+          <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-700">
+            <IconFile width={18} height={18} className="text-brand" /> {t("owner.logo")}
+            {current.logo_image && <span className="badge ml-auto bg-emerald-50 text-emerald-700"><IconCheckCircle width={13} height={13} /> {t("owner.saved")}</span>}
+          </div>
+          {current.logo_image ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={current.logo_image} alt={t("owner.logo")} className="mx-auto h-44 rounded-xl border border-slate-200 bg-white object-contain p-2" />
+          ) : (
+            <div className="flex h-44 items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 text-sm text-slate-400">
+              {t("owner.logoNotUploaded")}
+            </div>
+          )}
+          <label className="btn-outline mt-3 w-full cursor-pointer">
+            <IconFile width={16} height={16} /> {current.logo_image ? t("owner.replaceLogo") : t("owner.uploadLogo")}
+            <input type="file" accept="image/png,image/jpeg" className="hidden" onChange={onLogoFile} />
+          </label>
+          <p className="hint mt-2">{t("owner.logoHint")}</p>
         </div>
       </div>
     </>

@@ -15,6 +15,7 @@ import {
   IconPlus,
   IconShield,
   IconUsers,
+  IconXCircle,
 } from "@/components/icons";
 import { ADMIN_NAV } from "@/components/navConfig";
 import { API_URL, api, logout } from "@/lib/api";
@@ -33,7 +34,7 @@ export default function AdminDashboard() {
   const [businesses, setBusinesses] = useState<any[]>([]);
   const [contracts, setContracts] = useState<any[]>([]);
   const [templates, setTemplates] = useState<any[]>([]);
-  const [toast, setToast] = useState("");
+  const [toast, setToast] = useState<{ msg: string; kind: "success" | "error" } | null>(null);
 
   async function load() {
     try {
@@ -48,9 +49,9 @@ export default function AdminDashboard() {
     load();
   }, []);
 
-  function flash(m: string) {
-    setToast(m);
-    setTimeout(() => setToast(""), 4000);
+  function flash(m: string, kind: "success" | "error" = "success") {
+    setToast({ msg: m, kind });
+    setTimeout(() => setToast(null), 4000);
   }
 
   const completed = contracts.filter((c) => c.status === "completed").length;
@@ -58,8 +59,8 @@ export default function AdminDashboard() {
   return (
     <DashboardShell role="admin" userLabel="admin@contract.flow" nav={NAV} active={active} onNav={setActive} onLogout={logout}>
       {toast && (
-        <div className="mb-4 flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-700">
-          <IconCheckCircle width={16} height={16} /> {toast}
+        <div className={`mb-4 flex items-center gap-2 rounded-lg border px-4 py-2.5 text-sm ${toast.kind === "error" ? "border-red-200 bg-red-50 text-red-700" : "border-emerald-200 bg-emerald-50 text-emerald-700"}`}>
+          {toast.kind === "error" ? <IconXCircle width={16} height={16} /> : <IconCheckCircle width={16} height={16} />} {toast.msg}
         </div>
       )}
 
@@ -343,7 +344,7 @@ function PartnersSection({ businesses, templates, contracts, onChange, flash }: 
 
   async function openPartner(id: number) {
     setSelectedId(id); setSubtab("templates"); setBuilding(false); setShowPass(false); setDetail(null);
-    try { setDetail(await api(`/admin/businesses/${id}`)); } catch (e: any) { flash(t(e.message)); }
+    try { setDetail(await api(`/admin/businesses/${id}`)); } catch (e: any) { flash(t(e.message), "error"); }
   }
 
   async function setStatus(status: string) {
@@ -352,7 +353,7 @@ function PartnersSection({ businesses, templates, contracts, onChange, flash }: 
       setDetail(fresh);
       onChange();
       flash(t("admin.toast.statusUpdated"));
-    } catch (e: any) { flash(t(e.message)); }
+    } catch (e: any) { flash(t(e.message), "error"); }
   }
   function back() { setSelectedId(null); setDetail(null); setBuilding(false); }
 

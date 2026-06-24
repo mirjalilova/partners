@@ -7,6 +7,8 @@ export type RichEditorHandle = {
   insertVariable: (key: string, label: string) => void;
   /** Insert the signature-block placeholder where the cursor is */
   insertSignatureBlock: () => void;
+  /** Insert the partner-logo placeholder where the cursor is */
+  insertLogoBlock: () => void;
   /** HTML text — variable chips are converted to {{key}} */
   getHTML: () => string;
   /** Variable keys currently used in the text */
@@ -178,6 +180,35 @@ const RichEditor = forwardRef<RichEditorHandle, { placeholder?: string; onChange
       }
       saveSelection();
     },
+    insertLogoBlock() {
+      const el = editorRef.current!;
+      el.focus();
+      const sel = window.getSelection()!;
+      if (savedRange.current) {
+        sel.removeAllRanges();
+        sel.addRange(savedRange.current);
+      }
+      const block = document.createElement("span");
+      block.className = "cf-logoblock";
+      block.setAttribute("contenteditable", "false");
+      block.setAttribute("data-block", "logo");
+      block.textContent = "🖼️ LOGO";
+      const space = document.createTextNode(" ");
+      const range = sel.rangeCount ? sel.getRangeAt(0) : null;
+      if (range && el.contains(range.commonAncestorContainer)) {
+        range.deleteContents();
+        range.insertNode(space);
+        range.insertNode(block);
+        range.setStartAfter(space);
+        range.collapse(true);
+        sel.removeAllRanges();
+        sel.addRange(range);
+      } else {
+        el.appendChild(block);
+        el.appendChild(space);
+      }
+      saveSelection();
+    },
     getHTML() {
       const clone = editorRef.current!.cloneNode(true) as HTMLElement;
       // Convert variable chips back to {{key}} — KEEP all user formatting (bold, align, color...)
@@ -188,6 +219,10 @@ const RichEditor = forwardRef<RichEditorHandle, { placeholder?: string; onChange
       // Convert the signature-block chip back to its marker
       clone.querySelectorAll(".cf-sigblock").forEach((node) => {
         node.replaceWith(document.createTextNode("[[CF_SIGNATURES]]"));
+      });
+      // Convert the logo-block chip back to its marker
+      clone.querySelectorAll(".cf-logoblock").forEach((node) => {
+        node.replaceWith(document.createTextNode("[[CF_LOGO]]"));
       });
       return clone.innerHTML;
     },
@@ -208,7 +243,8 @@ const RichEditor = forwardRef<RichEditorHandle, { placeholder?: string; onChange
           const label = labels[key] || key;
           return `<span class="cf-var" contenteditable="false" data-key="${key}">${label}</span>`;
         })
-        .replace(/\[\[CF_SIGNATURES\]\]/g, `<span class="cf-sigblock" contenteditable="false" data-block="signatures">✍️ IMZO BLOKI</span>`);
+        .replace(/\[\[CF_SIGNATURES\]\]/g, `<span class="cf-sigblock" contenteditable="false" data-block="signatures">✍️ IMZO BLOKI</span>`)
+        .replace(/\[\[CF_LOGO\]\]/g, `<span class="cf-logoblock" contenteditable="false" data-block="logo">🖼️ LOGO</span>`);
       if (editorRef.current) editorRef.current.innerHTML = withChips;
     },
     getOutline() {

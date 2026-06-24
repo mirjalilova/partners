@@ -51,10 +51,34 @@ export default function VerifyPage({ params }: { params: { publicId: string } })
 function ValidCard({ res, publicId }: any) {
   const { t } = useI18n();
   const [vcode, setVcode] = useState("");
+  const [vcErr, setVcErr] = useState("");
+  const [loading, setLoading] = useState(false);
   const ready = vcode.trim().length > 0;
-  const pdf = `${API_URL}${res.pdf_url}?code=${encodeURIComponent(vcode.trim())}`;
   const auditHref = `/verify/${publicId}/audit?code=${encodeURIComponent(vcode.trim())}`;
   const date = fmtDate(res.approved_at);
+
+  // Fetch the PDF so a wrong code shows a friendly message instead of raw API JSON.
+  async function openPdf() {
+    setVcErr("");
+    if (!ready) return;
+    setLoading(true);
+    try {
+      const r = await fetch(`${API_URL}${res.pdf_url}?code=${encodeURIComponent(vcode.trim())}`);
+      if (!r.ok) {
+        let detail = "";
+        try { detail = (await r.json()).detail; } catch {}
+        setVcErr(detail ? t(detail) : t("client.verificationFailed"));
+        return;
+      }
+      const url = URL.createObjectURL(await r.blob());
+      window.open(url, "_blank");
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch {
+      setVcErr(t("client.verificationFailed"));
+    } finally {
+      setLoading(false);
+    }
+  }
   return (
     <div className="overflow-hidden rounded-2xl border border-emerald-200 bg-white shadow-card">
       <div className="flex items-center gap-3 bg-emerald-50 px-6 py-5">
@@ -78,9 +102,10 @@ function ValidCard({ res, publicId }: any) {
           <input className="input text-center text-lg tracking-[0.3em]" value={vcode} onChange={(e) => setVcode(e.target.value)} placeholder="••••" />
           <p className="hint">{t("client.verificationCodeHint")}</p>
         </div>
+        {vcErr && <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-600">{vcErr}</div>}
         <div className="flex gap-2">
-          <a href={pdf} target="_blank" className={`btn-primary flex-1 ${ready ? "" : "pointer-events-none opacity-50"}`}><IconExternal width={16} height={16} /> {t("client.viewPdf")}</a>
-          <Link href={ready ? auditHref : "#"} className={`btn-outline flex-1 ${ready ? "" : "pointer-events-none opacity-50"}`}>{t("client.auditReport")}</Link>
+          <button onClick={openPdf} disabled={!ready || loading} className={`btn-primary flex-1 ${ready ? "" : "opacity-50"}`}><IconExternal width={16} height={16} /> {loading ? "..." : t("client.viewPdf")}</button>
+          <Link href={ready ? auditHref : "#"} onClick={() => setVcErr("")} className={`btn-outline flex-1 ${ready ? "" : "pointer-events-none opacity-50"}`}>{t("client.auditReport")}</Link>
         </div>
       </div>
     </div>

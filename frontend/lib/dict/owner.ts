@@ -87,6 +87,12 @@ export const dictOwner: DictFragment = {
   "owner.replaceSeal": { uz: "Muhrni almashtirish", en: "Replace seal", ru: "Заменить печать" },
   "owner.uploadSeal": { uz: "Muhr rasmini yuklash", en: "Upload seal image", ru: "Загрузить изображение печати" },
   "owner.sealHint": { uz: "PNG (shaffof fon tavsiya etiladi) yoki JPG.", en: "PNG (transparent background recommended) or JPG.", ru: "PNG (рекомендуется прозрачный фон) или JPG." },
+  "owner.logo": { uz: "Logo", en: "Logo", ru: "Логотип" },
+  "owner.logoSaved": { uz: "Logo saqlandi.", en: "Logo saved.", ru: "Логотип сохранён." },
+  "owner.logoNotUploaded": { uz: "Logo yuklanmagan", en: "No logo uploaded", ru: "Логотип не загружен" },
+  "owner.uploadLogo": { uz: "Logo rasmini yuklash", en: "Upload logo image", ru: "Загрузить логотип" },
+  "owner.replaceLogo": { uz: "Logoni almashtirish", en: "Replace logo", ru: "Заменить логотип" },
+  "owner.logoHint": { uz: "PNG (shaffof fon tavsiya etiladi) yoki JPG. Shablonda 'Logo bloki' joyiga chiqadi.", en: "PNG (transparent background recommended) or JPG. Renders at the 'Logo block' in the template.", ru: "PNG (рекомендуется прозрачный фон) или JPG. Появляется в месте «Блок логотипа» в шаблоне." },
 
   // components/TemplateBuilder.tsx
   "owner.partner": { uz: "Hamkor", en: "Partner", ru: "Партнёр" },
@@ -102,6 +108,8 @@ export const dictOwner: DictFragment = {
   "owner.customFields": { uz: "Maxsus maydonlar", en: "Custom fields", ru: "Дополнительные поля" },
   "owner.signatureBlock": { uz: "Imzo bloki", en: "Signature block", ru: "Блок подписей" },
   "owner.signatureBlockHint": { uz: "Imzo (Mijoz / Biznes egasi) shu joyda chiqadi. Qo'ymasangiz — hujjat oxirida.", en: "The signatures (Client / Business owner) render here. If omitted — at the end of the document.", ru: "Подписи (Клиент / Владелец бизнеса) появятся здесь. Если не вставить — в конце документа." },
+  "owner.logoBlock": { uz: "Logo bloki", en: "Logo block", ru: "Блок логотипа" },
+  "owner.logoBlockHint": { uz: "Hamkor logosi shu joyda chiqadi. Logoni 'Imzo & Logo' bo'limida yuklang.", en: "The partner logo renders here. Upload it in the 'Signature & Logo' section.", ru: "Логотип партнёра появится здесь. Загрузите его в разделе «Подпись и логотип»." },
   "owner.createNewField": { uz: "Yangi maydon yaratish", en: "Create a new field", ru: "Создать новое поле" },
   "owner.fieldNamePlaceholder": { uz: "Maydon nomi (masalan: Kafil F.I.O.)", en: "Field name (e.g. Guarantor full name)", ru: "Название поля (например: Ф.И.О. поручителя)" },
   "owner.typeText": { uz: "Matn", en: "Text", ru: "Текст" },
