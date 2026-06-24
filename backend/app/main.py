@@ -8,6 +8,7 @@ from app.api import (
     routes_categories,
     routes_client,
     routes_contracts,
+    routes_public,
     routes_templates,
     routes_verify,
 )
@@ -97,6 +98,29 @@ def _migrate() -> None:
         conn.execute(text("ALTER TYPE contractstatus ADD VALUE IF NOT EXISTS 'revoked'"))
 
 
+def _seed_plans() -> None:
+    """Insert the 3 default tariff plans once, if none exist yet."""
+    from app.models.models import Plan
+
+    feats = [
+        "Cheksiz shartnomalar",
+        "Cheksiz shablonlar",
+        "QR tekshiruv va audit jurnali",
+        "Imzo zonalari, logo, muhr",
+        "E-IMZO (tez orada)",
+        "Qo'llab-quvvatlash",
+    ]
+    with SessionLocal() as db:
+        if db.scalar(select(Plan)):
+            return
+        db.add_all([
+            Plan(name="1 oy", months=1, price=199000, discount_percent=0, is_popular=False, sort_order=1, features=feats),
+            Plan(name="3 oy", months=3, price=537000, discount_percent=10, is_popular=True, sort_order=2, features=feats),
+            Plan(name="1 yil", months=12, price=1790000, discount_percent=25, is_popular=False, sort_order=3, features=feats),
+        ])
+        db.commit()
+
+
 @app.on_event("startup")
 def on_startup() -> None:
     _check_prod_secrets()
@@ -104,6 +128,7 @@ def on_startup() -> None:
     Base.metadata.create_all(bind=engine)
     _migrate()
     _seed_admin()
+    _seed_plans()
 
 
 @app.get("/health", tags=["health"])
@@ -119,3 +144,4 @@ app.include_router(routes_templates.router, prefix=api)
 app.include_router(routes_contracts.router, prefix=api)
 app.include_router(routes_client.router, prefix=api)
 app.include_router(routes_verify.router, prefix=api)
+app.include_router(routes_public.router, prefix=api)

@@ -6,6 +6,7 @@ import DashboardShell, { EmptyState, PageHeader, StatCard } from "@/components/D
 import StatusBadge from "@/components/StatusBadge";
 import TemplateBuilder from "@/components/TemplateBuilder";
 import {
+  IconArrowRight,
   IconBuilding,
   IconCheckCircle,
   IconCopy,
@@ -14,6 +15,8 @@ import {
   IconFile,
   IconPlus,
   IconShield,
+  IconTag,
+  IconTrash,
   IconUsers,
   IconXCircle,
 } from "@/components/icons";
@@ -90,7 +93,118 @@ export default function AdminDashboard() {
           <ContractsTable contracts={contracts} businesses={businesses} flash={flash} />
         </>
       )}
+
+      {active === "tariffs" && <TariffsSection flash={flash} />}
     </DashboardShell>
+  );
+}
+
+const EMPTY_PLAN = { name: "", months: 1, price: 0, discount_percent: 0, is_popular: false, is_active: true, sort_order: 0, features: "" };
+
+function TariffsSection({ flash }: { flash: (m: string, k?: "success" | "error") => void }) {
+  const { t } = useI18n();
+  const [plans, setPlans] = useState<any[]>([]);
+  const [open, setOpen] = useState(false);
+  const [editId, setEditId] = useState<number | null>(null);
+  const [form, setForm] = useState<any>(EMPTY_PLAN);
+  const [err, setErr] = useState("");
+
+  async function load() {
+    try { setPlans(await api("/admin/plans")); } catch (e: any) { flash(t(e.message), "error"); }
+  }
+  useEffect(() => { load(); }, []);
+
+  function openNew() { setEditId(null); setForm(EMPTY_PLAN); setErr(""); setOpen(true); }
+  function openEdit(p: any) {
+    setEditId(p.id);
+    setForm({ ...p, features: (p.features || []).join("\n") });
+    setErr(""); setOpen(true);
+  }
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault(); setErr("");
+    if (!form.name.trim()) return setErr(t("admin.tariffs.errName"));
+    const body = {
+      name: form.name.trim(),
+      months: Number(form.months) || 1,
+      price: Number(form.price) || 0,
+      discount_percent: Number(form.discount_percent) || 0,
+      is_popular: !!form.is_popular,
+      is_active: !!form.is_active,
+      sort_order: Number(form.sort_order) || 0,
+      features: String(form.features || "").split("\n").map((s: string) => s.trim()).filter(Boolean),
+    };
+    try {
+      if (editId) await api(`/admin/plans/${editId}`, { method: "PUT", body });
+      else await api("/admin/plans", { method: "POST", body });
+      setOpen(false); await load();
+      flash(editId ? t("admin.tariffs.updated") : t("admin.tariffs.created"));
+    } catch (e: any) { setErr(t(e.message)); }
+  }
+
+  async function remove(p: any) {
+    if (!window.confirm(t("admin.tariffs.deleteConfirm"))) return;
+    try { await api(`/admin/plans/${p.id}`, { method: "DELETE" }); await load(); flash(t("admin.tariffs.deleted")); }
+    catch (e: any) { flash(t(e.message), "error"); }
+  }
+
+  return (
+    <>
+      <PageHeader
+        title={t("admin.tariffs.title")}
+        subtitle={t("admin.tariffs.subtitle")}
+        action={<button onClick={openNew} className="btn-primary"><IconPlus width={16} height={16} /> {t("admin.tariffs.new")}</button>}
+      />
+
+      {plans.length === 0 ? (
+        <EmptyState Icon={IconTag} title={t("admin.tariffs.empty")} subtitle={t("admin.tariffs.emptySub")} />
+      ) : (
+        <div className="panel divide-y divide-slate-100 overflow-hidden">
+          {plans.map((p) => (
+            <div key={p.id} className="flex items-center gap-4 px-5 py-3.5">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand"><IconTag width={18} height={18} /></span>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="font-semibold text-brand-900">{p.name}</h3>
+                  {p.is_popular && <span className="badge bg-brand/10 text-brand">{t("owner.subPopular")}</span>}
+                  {p.discount_percent > 0 && <span className="badge bg-emerald-50 text-emerald-700">−{p.discount_percent}%</span>}
+                  {!p.is_active && <span className="badge bg-slate-100 text-slate-500">{t("admin.tariffs.inactive")}</span>}
+                </div>
+                <div className="mt-0.5 text-xs text-slate-400">{p.months} {t("owner.subPerMonth")} · {Number(p.price).toLocaleString("ru-RU").replace(/,/g, " ")} {t("owner.subSum")} · {(p.features || []).length} {t("admin.tariffs.features")}</div>
+              </div>
+              <button onClick={() => openEdit(p)} className="btn-outline px-2.5 py-1.5 text-xs"><IconEdit width={14} height={14} /></button>
+              <button onClick={() => remove(p)} className="btn-outline px-2.5 py-1.5 text-xs text-red-600 hover:border-red-300"><IconTrash width={14} height={14} /></button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {open && (
+        <Modal title={editId ? t("admin.tariffs.edit") : t("admin.tariffs.new")} onClose={() => setOpen(false)}>
+          <form onSubmit={save} className="space-y-3">
+            <Field label={t("admin.tariffs.name")}><input className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="1 oy" /></Field>
+            <div className="grid grid-cols-3 gap-3">
+              <Field label={t("admin.tariffs.months")}><input className="input" type="number" min={1} value={form.months} onChange={(e) => setForm({ ...form, months: e.target.value })} /></Field>
+              <Field label={t("admin.tariffs.price")}><input className="input" type="number" min={0} value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} /></Field>
+              <Field label={t("admin.tariffs.discount")}><input className="input" type="number" min={0} max={100} value={form.discount_percent} onChange={(e) => setForm({ ...form, discount_percent: e.target.value })} /></Field>
+            </div>
+            <Field label={t("admin.tariffs.featuresLabel")}>
+              <textarea className="input min-h-[110px]" value={form.features} onChange={(e) => setForm({ ...form, features: e.target.value })} placeholder={t("admin.tariffs.featuresHint")} />
+            </Field>
+            <div className="flex flex-wrap items-center gap-4">
+              <label className="flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" className="h-4 w-4 accent-brand" checked={form.is_popular} onChange={(e) => setForm({ ...form, is_popular: e.target.checked })} /> {t("admin.tariffs.popular")}</label>
+              <label className="flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" className="h-4 w-4 accent-brand" checked={form.is_active} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} /> {t("admin.tariffs.active")}</label>
+              <div className="flex items-center gap-2 text-sm text-slate-700">{t("admin.tariffs.order")} <input className="input w-16 py-1" type="number" value={form.sort_order} onChange={(e) => setForm({ ...form, sort_order: e.target.value })} /></div>
+            </div>
+            {err && <p className="text-sm text-red-600">{err}</p>}
+            <div className="flex justify-end gap-2 pt-2">
+              <button type="button" onClick={() => setOpen(false)} className="btn-outline">{t("admin.form.cancel")}</button>
+              <button className="btn-primary">{t("admin.form.save")}</button>
+            </div>
+          </form>
+        </Modal>
+      )}
+    </>
   );
 }
 
@@ -327,6 +441,7 @@ function PartnersSection({ businesses, templates, contracts, onChange, flash }: 
   const [showPass, setShowPass] = useState(false);
   const [biz, setBiz] = useState({ name: "", owner_full_name: "", owner_email: "", owner_password: "", owner_phone: "" });
   const [err, setErr] = useState("");
+  const [query, setQuery] = useState("");
 
   function copy(text: string, what: string) {
     copyText(text).then((ok) => flash(ok ? `${what} ${t("admin.toast.copiedSuffix")}` : t("admin.toast.copyFailed")));
@@ -379,23 +494,41 @@ function PartnersSection({ businesses, templates, contracts, onChange, flash }: 
         {businesses.length === 0 ? (
           <EmptyState Icon={IconBuilding} title={t("admin.partners.empty")} subtitle={t("admin.partners.emptySub")} />
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {businesses.map((b: any) => {
-              const tc = templates.filter((t: any) => t.business_id === b.id).length;
-              const cc = contracts.filter((c: any) => c.business_id === b.id).length;
+          <>
+            {/* Search */}
+            <div className="relative mb-4 max-w-sm">
+              <svg className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></svg>
+              <input className="input pl-9" placeholder={t("admin.partners.search")} value={query} onChange={(e) => setQuery(e.target.value)} />
+            </div>
+            {(() => {
+              const filtered = businesses.filter((b: any) => (b.name || "").toLowerCase().includes(query.trim().toLowerCase()));
+              if (filtered.length === 0)
+                return <div className="panel px-5 py-10 text-center text-sm text-slate-400">{t("admin.partners.noResults")}</div>;
               return (
-                <button key={b.id} onClick={() => openPartner(b.id)} className="card text-left transition hover:shadow-lift">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand/10 text-brand"><IconBuilding width={20} height={20} /></span>
-                  <h3 className="mt-3 font-semibold text-brand-900">{b.name}</h3>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    <span className="badge bg-violet-50 text-violet-700">{tc} {t("admin.unit.templates")}</span>
-                    <span className="badge bg-amber-50 text-amber-700">{cc} {t("admin.unit.contracts")}</span>
-                  </div>
-                  <span className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-brand">{t("admin.partners.enter")}</span>
-                </button>
+                <div className="panel divide-y divide-slate-100 overflow-hidden">
+                  {filtered.map((b: any) => {
+                    const tc = templates.filter((tp: any) => tp.business_id === b.id).length;
+                    const cc = contracts.filter((c: any) => c.business_id === b.id).length;
+                    const st = b.status || "active";
+                    const stCls = st === "active" ? "bg-emerald-50 text-emerald-700" : st === "suspended" ? "bg-amber-100 text-amber-800" : "bg-red-50 text-red-700";
+                    return (
+                      <button key={b.id} onClick={() => openPartner(b.id)} className="flex w-full items-center gap-4 px-5 py-3.5 text-left transition hover:bg-slate-50">
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand"><IconBuilding width={20} height={20} /></span>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2">
+                            <h3 className="truncate font-semibold text-brand-900">{b.name}</h3>
+                            <span className={`badge ${stCls}`}>{t(`admin.status.${st}`)}</span>
+                          </div>
+                          <div className="mt-0.5 text-xs text-slate-400">{tc} {t("admin.unit.templates")} · {cc} {t("admin.unit.contracts")}</div>
+                        </div>
+                        <span className="shrink-0 text-brand"><IconArrowRight width={18} height={18} /></span>
+                      </button>
+                    );
+                  })}
+                </div>
               );
-            })}
-          </div>
+            })()}
+          </>
         )}
 
         {createOpen && (

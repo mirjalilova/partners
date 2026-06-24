@@ -170,3 +170,18 @@ class AuditLog(Base, TimestampMixin):
     device: Mapped[str | None] = mapped_column(String(120), nullable=True)
 
     contract: Mapped["Contract"] = relationship(back_populates="audit_logs")
+
+
+class Plan(Base, TimestampMixin):
+    """Subscription tariff — admin-managed, shown on the owner pricing page."""
+    __tablename__ = "plans"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    months: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    price: Mapped[int] = mapped_column(Integer, default=0, nullable=False)  # total, in UZS
+    discount_percent: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    is_popular: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    features: Mapped[list] = mapped_column(JSONB, default=list, nullable=False)  # list[str]

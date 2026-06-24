@@ -7,6 +7,7 @@ import DateInput from "@/components/DateInput";
 import SignaturePad from "@/components/SignaturePad";
 import StatusBadge from "@/components/StatusBadge";
 import {
+  IconCheck,
   IconCheckCircle,
   IconClock,
   IconCopy,
@@ -17,6 +18,7 @@ import {
   IconQr,
   IconSignature,
   IconStamp,
+  IconTag,
   IconUsers,
   IconXCircle,
 } from "@/components/icons";
@@ -89,7 +91,86 @@ export default function OwnerDashboard() {
       )}
 
       {active === "signature" && <SignatureSection flash={flash} />}
+
+      {active === "subscription" && <SubscriptionSection flash={flash} />}
     </DashboardShell>
+  );
+}
+
+// Pricing / subscription page — plans are admin-managed (fetched from the API)
+function fmtUzs(n: number) {
+  return Math.round(n).toLocaleString("ru-RU").replace(/,/g, " ");
+}
+
+function SubscriptionSection({ flash }: any) {
+  const { t } = useI18n();
+  const [plans, setPlans] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    api("/public/plans", { auth: false }).then(setPlans).catch(() => {}).finally(() => setLoading(false));
+  }, []);
+  return (
+    <>
+      <PageHeader title={t("owner.subTitle")} subtitle={t("owner.subSubtitle")} />
+
+      <div className="mb-6 flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
+        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-500"><IconTag width={20} height={20} /></span>
+        <div className="flex-1">
+          <p className="text-sm font-semibold text-brand-900">{t("owner.subCurrentNone")}</p>
+          <p className="text-xs text-slate-400">{t("owner.subCurrentHint")}</p>
+        </div>
+      </div>
+
+      {loading ? (
+        <div className="card text-center text-slate-400">…</div>
+      ) : plans.length === 0 ? (
+        <div className="card text-center text-sm text-slate-400">{t("owner.subNone")}</div>
+      ) : (
+        <div className="grid gap-5 lg:grid-cols-3">
+          {plans.map((p) => (
+            <div
+              key={p.id}
+              className={`relative flex flex-col rounded-2xl border bg-white p-6 shadow-card transition ${p.is_popular ? "border-brand ring-2 ring-brand/20 lg:-translate-y-1" : "border-slate-200 hover:shadow-lift"}`}
+            >
+              {p.is_popular && (
+                <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-brand px-3 py-1 text-xs font-bold text-white shadow-sm">
+                  {t("owner.subPopular")}
+                </span>
+              )}
+              <div className="flex items-center justify-between">
+                <h3 className="text-lg font-bold text-brand-900">{p.name}</h3>
+                {p.discount_percent > 0 && <span className="badge bg-emerald-50 text-emerald-700">−{p.discount_percent}%</span>}
+              </div>
+              <div className="mt-4">
+                <span className="text-3xl font-extrabold text-brand-900">{fmtUzs(p.price)}</span>
+                <span className="ml-1 text-sm text-slate-500">{t("owner.subSum")}</span>
+              </div>
+              {p.months > 1 && (
+                <p className="mt-1 text-xs text-slate-400">≈ {fmtUzs(p.price / p.months)} {t("owner.subSum")} / {t("owner.subPerMonth")}</p>
+              )}
+
+              <ul className="mt-5 flex-1 space-y-2.5">
+                {(p.features || []).map((f: string, i: number) => (
+                  <li key={i} className="flex items-start gap-2 text-sm text-slate-600">
+                    <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-600"><IconCheck width={11} height={11} /></span>
+                    {f}
+                  </li>
+                ))}
+              </ul>
+
+              <button
+                onClick={() => flash(t("owner.subComingSoon"))}
+                className={`mt-6 w-full py-3 ${p.is_popular ? "btn-primary" : "btn-outline"}`}
+              >
+                {t("owner.subChoose")}
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <p className="mt-5 text-center text-xs text-slate-400">{t("owner.subFooter")}</p>
+    </>
   );
 }
 

@@ -13,6 +13,7 @@ from app.models.models import (
     Business,
     BusinessSeal,
     Contract,
+    Plan,
     Signature,
     Template,
     User,
@@ -24,6 +25,9 @@ from app.schemas.schemas import (
     BusinessUpdate,
     ContractDetail,
     ContractOut,
+    PlanCreate,
+    PlanOut,
+    PlanUpdate,
 )
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -174,3 +178,41 @@ def contract_detail(contract_id: int, db: Session = Depends(get_db)) -> Contract
         has_pdf=bool(contract.pdf_path),
         audit=audit,
     )
+
+
+# ---------- Subscription plans (tariffs) ----------
+@router.get("/plans", response_model=list[PlanOut], dependencies=[Depends(require_admin)])
+def list_plans(db: Session = Depends(get_db)) -> list[Plan]:
+    """All plans (incl. inactive) for the admin to manage."""
+    return list(db.scalars(select(Plan).order_by(Plan.sort_order, Plan.months, Plan.id)))
+
+
+@router.post("/plans", response_model=PlanOut, dependencies=[Depends(require_admin)])
+def create_plan(body: PlanCreate, db: Session = Depends(get_db)) -> Plan:
+    plan = Plan(**body.model_dump())
+    db.add(plan)
+    db.commit()
+    db.refresh(plan)
+    return plan
+
+
+@router.put("/plans/{plan_id}", response_model=PlanOut, dependencies=[Depends(require_admin)])
+def update_plan(plan_id: int, body: PlanUpdate, db: Session = Depends(get_db)) -> Plan:
+    plan = db.get(Plan, plan_id)
+    if not plan:
+        raise HTTPException(status_code=404, detail="Tarif topilmadi")
+    for k, v in body.model_dump().items():
+        setattr(plan, k, v)
+    db.commit()
+    db.refresh(plan)
+    return plan
+
+
+@router.delete("/plans/{plan_id}", dependencies=[Depends(require_admin)])
+def delete_plan(plan_id: int, db: Session = Depends(get_db)) -> dict:
+    plan = db.get(Plan, plan_id)
+    if not plan:
+        raise HTTPException(status_code=404, detail="Tarif topilmadi")
+    db.delete(plan)
+    db.commit()
+    return {"ok": True}

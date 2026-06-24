@@ -6,9 +6,11 @@ export const dictCore: DictFragment = {
   "nav.overview": { uz: "Boshqaruv paneli", en: "Dashboard", ru: "Панель" },
   "nav.partners": { uz: "Hamkorlar", en: "Partners", ru: "Партнёры" },
   "nav.contracts": { uz: "Shartnomalar", en: "Contracts", ru: "Договоры" },
+  "nav.tariffs": { uz: "Tariflar", en: "Plans", ru: "Тарифы" },
   "nav.myContracts": { uz: "Shartnomalarim", en: "My contracts", ru: "Мои договоры" },
   "nav.newContract": { uz: "Yangi shartnoma", en: "New contract", ru: "Новый договор" },
   "nav.signSeal": { uz: "Imzo va muhr", en: "Signature & seal", ru: "Подпись и печать" },
+  "nav.subscription": { uz: "Obuna", en: "Subscription", ru: "Подписка" },
   // Roles / shell
   "role.admin": { uz: "Yurist / Admin", en: "Lawyer / Admin", ru: "Юрист / Админ" },
   "role.owner": { uz: "Hamkor", en: "Partner", ru: "Партнёр" },

@@ -36,7 +36,9 @@ services:
     depends_on:
       - backend
     environment:
-      NEXT_PUBLIC_API_URL: http://localhost:8000/api/v1
+      # Relative API base -> same origin -> goes through the Next.js proxy (no CORS, no :8000 from the browser)
+      NEXT_PUBLIC_API_URL: /api/v1
+      API_PROXY_TARGET: http://backend:8000
     ports:
       - "3000:3000"
     volumes:

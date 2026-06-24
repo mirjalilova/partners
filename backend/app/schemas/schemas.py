@@ -262,3 +262,28 @@ class SealUpsert(BaseModel):
     signature_image: str | None = None
     seal_image: str | None = None
     logo_image: str | None = None
+
+
+# ---------- Subscription plans (tariffs) ----------
+class PlanBase(BaseModel):
+    name: str
+    months: int = 1
+    price: int = 0
+    discount_percent: int = 0
+    is_popular: bool = False
+    is_active: bool = True
+    sort_order: int = 0
+    features: list[str] = []
+
+
+class PlanCreate(PlanBase):
+    pass
+
+
+class PlanUpdate(PlanBase):
+    pass
+
+
+class PlanOut(PlanBase):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
