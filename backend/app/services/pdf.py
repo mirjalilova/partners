@@ -209,7 +209,7 @@ def _add_page_footers(pdf_bytes: bytes, qr_data_url: str, public_id: str, code: 
                 c.drawRightString(w - margin - qsz - 5, margin + qsz / 2 - 2, f"{public_id} | Kod: {code}")
             c.setFont("Helvetica", 8)
             c.setFillGray(0.45)
-            c.drawCentredString(w / 2, margin / 2 + 3, f"{i + 1} / {total}")
+            c.drawCentredString(w / 2, margin / 2 + 3, str(i + 1))
             c.save()
             buf.seek(0)
             page.merge_page(PdfReader(buf).pages[0])
