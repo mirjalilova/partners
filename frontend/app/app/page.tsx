@@ -97,18 +97,33 @@ export default function OwnerDashboard() {
   );
 }
 
-// Pricing / subscription page — plans are admin-managed (fetched from the API)
+// Pricing / subscription page — tiers (Basic/Pro/Max) are admin-managed; price depends on duration
 function fmtUzs(n: number) {
   return Math.round(n).toLocaleString("ru-RU").replace(/,/g, " ");
 }
+const DURATIONS = [
+  { key: "1mo", months: 1, field: "price_1mo", labelKey: "owner.plan1mo" },
+  { key: "3mo", months: 3, field: "price_3mo", labelKey: "owner.plan3mo" },
+  { key: "1yr", months: 12, field: "price_1yr", labelKey: "owner.plan1yr" },
+] as const;
 
 function SubscriptionSection({ flash }: any) {
-  const { t } = useI18n();
-  const [plans, setPlans] = useState<any[]>([]);
+  const { t, lang } = useI18n();
+  const [tiers, setTiers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [dur, setDur] = useState<"1mo" | "3mo" | "1yr">("1mo");
   useEffect(() => {
-    api("/public/plans", { auth: false }).then(setPlans).catch(() => {}).finally(() => setLoading(false));
+    api("/public/tiers", { auth: false }).then(setTiers).catch(() => {}).finally(() => setLoading(false));
   }, []);
+  const cur = DURATIONS.find((d) => d.key === dur)!;
+  const tierName = (tr: any) => (lang === "ru" ? tr.name_ru : lang === "en" ? tr.name_en : tr.name) || tr.name;
+  const tierFeatures = (tr: any): string[] => (lang === "ru" ? tr.features_ru : lang === "en" ? tr.features_en : tr.features) || tr.features || [];
+  const savings = (tr: any) => {
+    const monthly = tr.price_1mo * cur.months;
+    const price = tr[cur.field];
+    if (cur.months === 1 || !monthly || price >= monthly) return 0;
+    return Math.round((1 - price / monthly) * 100);
+  };
   return (
     <>
       <PageHeader title={t("owner.subTitle")} subtitle={t("owner.subSubtitle")} />
@@ -121,51 +136,66 @@ function SubscriptionSection({ flash }: any) {
         </div>
       </div>
 
+      {/* Duration toggle */}
+      <div className="mb-6 flex justify-center">
+        <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+          {DURATIONS.map((d) => (
+            <button key={d.key} onClick={() => setDur(d.key)} className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${dur === d.key ? "bg-brand text-white shadow-sm" : "text-slate-500 hover:text-brand"}`}>
+              {t(d.labelKey)}
+            </button>
+          ))}
+        </div>
+      </div>
+
       {loading ? (
         <div className="card text-center text-slate-400">…</div>
-      ) : plans.length === 0 ? (
+      ) : tiers.length === 0 ? (
         <div className="card text-center text-sm text-slate-400">{t("owner.subNone")}</div>
       ) : (
         <div className="grid gap-5 lg:grid-cols-3">
-          {plans.map((p) => (
-            <div
-              key={p.id}
-              className={`relative flex flex-col rounded-2xl border bg-white p-6 shadow-card transition ${p.is_popular ? "border-brand ring-2 ring-brand/20 lg:-translate-y-1" : "border-slate-200 hover:shadow-lift"}`}
-            >
-              {p.is_popular && (
-                <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-brand px-3 py-1 text-xs font-bold text-white shadow-sm">
-                  {t("owner.subPopular")}
-                </span>
-              )}
-              <div className="flex items-center justify-between">
-                <h3 className="text-lg font-bold text-brand-900">{p.name}</h3>
-                {p.discount_percent > 0 && <span className="badge bg-emerald-50 text-emerald-700">−{p.discount_percent}%</span>}
-              </div>
-              <div className="mt-4">
-                <span className="text-3xl font-extrabold text-brand-900">{fmtUzs(p.price)}</span>
-                <span className="ml-1 text-sm text-slate-500">{t("owner.subSum")}</span>
-              </div>
-              {p.months > 1 && (
-                <p className="mt-1 text-xs text-slate-400">≈ {fmtUzs(p.price / p.months)} {t("owner.subSum")} / {t("owner.subPerMonth")}</p>
-              )}
-
-              <ul className="mt-5 flex-1 space-y-2.5">
-                {(p.features || []).map((f: string, i: number) => (
-                  <li key={i} className="flex items-start gap-2 text-sm text-slate-600">
-                    <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-600"><IconCheck width={11} height={11} /></span>
-                    {f}
-                  </li>
-                ))}
-              </ul>
-
-              <button
-                onClick={() => flash(t("owner.subComingSoon"))}
-                className={`mt-6 w-full py-3 ${p.is_popular ? "btn-primary" : "btn-outline"}`}
+          {tiers.map((tr) => {
+            const price = tr[cur.field];
+            const sv = savings(tr);
+            return (
+              <div
+                key={tr.id}
+                className={`relative flex flex-col rounded-2xl border bg-white p-6 shadow-card transition ${tr.is_popular ? "border-brand ring-2 ring-brand/20 lg:-translate-y-1" : "border-slate-200 hover:shadow-lift"}`}
               >
-                {t("owner.subChoose")}
-              </button>
-            </div>
-          ))}
+                {tr.is_popular && (
+                  <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-brand px-3 py-1 text-xs font-bold text-white shadow-sm">
+                    {t("owner.subPopular")}
+                  </span>
+                )}
+                <div className="flex items-center justify-between">
+                  <h3 className="text-lg font-bold text-brand-900">{tierName(tr)}</h3>
+                  {sv > 0 && <span className="badge bg-emerald-50 text-emerald-700">−{sv}%</span>}
+                </div>
+                <div className="mt-4">
+                  <span className="text-3xl font-extrabold text-brand-900">{fmtUzs(price)}</span>
+                  <span className="ml-1 text-sm text-slate-500">{t("owner.subSum")}</span>
+                </div>
+                {cur.months > 1 && (
+                  <p className="mt-1 text-xs text-slate-400">≈ {fmtUzs(price / cur.months)} {t("owner.subSum")} / {t("owner.subPerMonth")}</p>
+                )}
+
+                <ul className="mt-5 flex-1 space-y-2.5">
+                  {tierFeatures(tr).map((f: string, i: number) => (
+                    <li key={i} className="flex items-start gap-2 text-sm text-slate-600">
+                      <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-600"><IconCheck width={11} height={11} /></span>
+                      {f}
+                    </li>
+                  ))}
+                </ul>
+
+                <button
+                  onClick={() => flash(t("owner.subComingSoon"))}
+                  className={`mt-6 w-full py-3 ${tr.is_popular ? "btn-primary" : "btn-outline"}`}
+                >
+                  {t("owner.subChoose")}
+                </button>
+              </div>
+            );
+          })}
         </div>
       )}
 

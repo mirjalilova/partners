@@ -99,52 +99,66 @@ export default function AdminDashboard() {
   );
 }
 
-const EMPTY_PLAN = { name: "", months: 1, price: 0, discount_percent: 0, is_popular: false, is_active: true, sort_order: 0, features: "" };
+const EMPTY_TIER = { name: "", name_ru: "", name_en: "", price_1mo: 0, price_3mo: 0, price_1yr: 0, is_popular: false, is_active: true, sort_order: 0, features: "", features_ru: "", features_en: "" };
+const uzs = (n: any) => Number(n || 0).toLocaleString("ru-RU").replace(/,/g, " ");
+const FLANGS = [{ k: "uz", label: "🇺🇿 UZ", nameF: "name", featF: "features" }, { k: "ru", label: "🇷🇺 RU", nameF: "name_ru", featF: "features_ru" }, { k: "en", label: "🇬🇧 EN", nameF: "name_en", featF: "features_en" }] as const;
 
 function TariffsSection({ flash }: { flash: (m: string, k?: "success" | "error") => void }) {
   const { t } = useI18n();
-  const [plans, setPlans] = useState<any[]>([]);
+  const [tiers, setTiers] = useState<any[]>([]);
   const [open, setOpen] = useState(false);
   const [editId, setEditId] = useState<number | null>(null);
-  const [form, setForm] = useState<any>(EMPTY_PLAN);
+  const [form, setForm] = useState<any>(EMPTY_TIER);
+  const [flang, setFlang] = useState<"uz" | "ru" | "en">("uz");
   const [err, setErr] = useState("");
 
   async function load() {
-    try { setPlans(await api("/admin/plans")); } catch (e: any) { flash(t(e.message), "error"); }
+    try { setTiers(await api("/admin/tiers")); } catch (e: any) { flash(t(e.message), "error"); }
   }
   useEffect(() => { load(); }, []);
 
-  function openNew() { setEditId(null); setForm(EMPTY_PLAN); setErr(""); setOpen(true); }
-  function openEdit(p: any) {
-    setEditId(p.id);
-    setForm({ ...p, features: (p.features || []).join("\n") });
-    setErr(""); setOpen(true);
+  function openNew() { setEditId(null); setForm(EMPTY_TIER); setFlang("uz"); setErr(""); setOpen(true); }
+  function openEdit(tr: any) {
+    setEditId(tr.id);
+    setForm({
+      ...tr,
+      name_ru: tr.name_ru || "", name_en: tr.name_en || "",
+      features: (tr.features || []).join("\n"),
+      features_ru: (tr.features_ru || []).join("\n"),
+      features_en: (tr.features_en || []).join("\n"),
+    });
+    setFlang("uz"); setErr(""); setOpen(true);
   }
 
   async function save(e: React.FormEvent) {
     e.preventDefault(); setErr("");
     if (!form.name.trim()) return setErr(t("admin.tariffs.errName"));
+    const lines = (s: any) => String(s || "").split("\n").map((x: string) => x.trim()).filter(Boolean);
     const body = {
       name: form.name.trim(),
-      months: Number(form.months) || 1,
-      price: Number(form.price) || 0,
-      discount_percent: Number(form.discount_percent) || 0,
+      name_ru: form.name_ru?.trim() || null,
+      name_en: form.name_en?.trim() || null,
+      price_1mo: Number(form.price_1mo) || 0,
+      price_3mo: Number(form.price_3mo) || 0,
+      price_1yr: Number(form.price_1yr) || 0,
       is_popular: !!form.is_popular,
       is_active: !!form.is_active,
       sort_order: Number(form.sort_order) || 0,
-      features: String(form.features || "").split("\n").map((s: string) => s.trim()).filter(Boolean),
+      features: lines(form.features),
+      features_ru: form.features_ru?.trim() ? lines(form.features_ru) : null,
+      features_en: form.features_en?.trim() ? lines(form.features_en) : null,
     };
     try {
-      if (editId) await api(`/admin/plans/${editId}`, { method: "PUT", body });
-      else await api("/admin/plans", { method: "POST", body });
+      if (editId) await api(`/admin/tiers/${editId}`, { method: "PUT", body });
+      else await api("/admin/tiers", { method: "POST", body });
       setOpen(false); await load();
       flash(editId ? t("admin.tariffs.updated") : t("admin.tariffs.created"));
     } catch (e: any) { setErr(t(e.message)); }
   }
 
-  async function remove(p: any) {
+  async function remove(tr: any) {
     if (!window.confirm(t("admin.tariffs.deleteConfirm"))) return;
-    try { await api(`/admin/plans/${p.id}`, { method: "DELETE" }); await load(); flash(t("admin.tariffs.deleted")); }
+    try { await api(`/admin/tiers/${tr.id}`, { method: "DELETE" }); await load(); flash(t("admin.tariffs.deleted")); }
     catch (e: any) { flash(t(e.message), "error"); }
   }
 
@@ -156,24 +170,25 @@ function TariffsSection({ flash }: { flash: (m: string, k?: "success" | "error")
         action={<button onClick={openNew} className="btn-primary"><IconPlus width={16} height={16} /> {t("admin.tariffs.new")}</button>}
       />
 
-      {plans.length === 0 ? (
+      {tiers.length === 0 ? (
         <EmptyState Icon={IconTag} title={t("admin.tariffs.empty")} subtitle={t("admin.tariffs.emptySub")} />
       ) : (
         <div className="panel divide-y divide-slate-100 overflow-hidden">
-          {plans.map((p) => (
-            <div key={p.id} className="flex items-center gap-4 px-5 py-3.5">
+          {tiers.map((tr: any) => (
+            <div key={tr.id} className="flex items-center gap-4 px-5 py-3.5">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand"><IconTag width={18} height={18} /></span>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="font-semibold text-brand-900">{p.name}</h3>
-                  {p.is_popular && <span className="badge bg-brand/10 text-brand">{t("owner.subPopular")}</span>}
-                  {p.discount_percent > 0 && <span className="badge bg-emerald-50 text-emerald-700">−{p.discount_percent}%</span>}
-                  {!p.is_active && <span className="badge bg-slate-100 text-slate-500">{t("admin.tariffs.inactive")}</span>}
+                  <h3 className="font-semibold text-brand-900">{tr.name}</h3>
+                  {tr.is_popular && <span className="badge bg-brand/10 text-brand">{t("owner.subPopular")}</span>}
+                  {!tr.is_active && <span className="badge bg-slate-100 text-slate-500">{t("admin.tariffs.inactive")}</span>}
                 </div>
-                <div className="mt-0.5 text-xs text-slate-400">{p.months} {t("owner.subPerMonth")} · {Number(p.price).toLocaleString("ru-RU").replace(/,/g, " ")} {t("owner.subSum")} · {(p.features || []).length} {t("admin.tariffs.features")}</div>
+                <div className="mt-0.5 text-xs text-slate-400">
+                  {t("owner.plan1mo")}: {uzs(tr.price_1mo)} · {t("owner.plan3mo")}: {uzs(tr.price_3mo)} · {t("owner.plan1yr")}: {uzs(tr.price_1yr)} · {(tr.features || []).length} {t("admin.tariffs.features")}
+                </div>
               </div>
-              <button onClick={() => openEdit(p)} className="btn-outline px-2.5 py-1.5 text-xs"><IconEdit width={14} height={14} /></button>
-              <button onClick={() => remove(p)} className="btn-outline px-2.5 py-1.5 text-xs text-red-600 hover:border-red-300"><IconTrash width={14} height={14} /></button>
+              <button onClick={() => openEdit(tr)} className="btn-outline px-2.5 py-1.5 text-xs"><IconEdit width={14} height={14} /></button>
+              <button onClick={() => remove(tr)} className="btn-outline px-2.5 py-1.5 text-xs text-red-600 hover:border-red-300"><IconTrash width={14} height={14} /></button>
             </div>
           ))}
         </div>
@@ -182,15 +197,34 @@ function TariffsSection({ flash }: { flash: (m: string, k?: "success" | "error")
       {open && (
         <Modal title={editId ? t("admin.tariffs.edit") : t("admin.tariffs.new")} onClose={() => setOpen(false)}>
           <form onSubmit={save} className="space-y-3">
-            <Field label={t("admin.tariffs.name")}><input className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="1 oy" /></Field>
             <div className="grid grid-cols-3 gap-3">
-              <Field label={t("admin.tariffs.months")}><input className="input" type="number" min={1} value={form.months} onChange={(e) => setForm({ ...form, months: e.target.value })} /></Field>
-              <Field label={t("admin.tariffs.price")}><input className="input" type="number" min={0} value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} /></Field>
-              <Field label={t("admin.tariffs.discount")}><input className="input" type="number" min={0} max={100} value={form.discount_percent} onChange={(e) => setForm({ ...form, discount_percent: e.target.value })} /></Field>
+              <Field label={`${t("owner.plan1mo")} (${t("owner.subSum")})`}><input className="input" type="number" min={0} value={form.price_1mo} onChange={(e) => setForm({ ...form, price_1mo: e.target.value })} /></Field>
+              <Field label={`${t("owner.plan3mo")} (${t("owner.subSum")})`}><input className="input" type="number" min={0} value={form.price_3mo} onChange={(e) => setForm({ ...form, price_3mo: e.target.value })} /></Field>
+              <Field label={`${t("owner.plan1yr")} (${t("owner.subSum")})`}><input className="input" type="number" min={0} value={form.price_1yr} onChange={(e) => setForm({ ...form, price_1yr: e.target.value })} /></Field>
             </div>
-            <Field label={t("admin.tariffs.featuresLabel")}>
-              <textarea className="input min-h-[110px]" value={form.features} onChange={(e) => setForm({ ...form, features: e.target.value })} placeholder={t("admin.tariffs.featuresHint")} />
-            </Field>
+
+            {/* Name + features per language */}
+            <div className="rounded-xl border border-slate-200 p-3">
+              <div className="mb-3 flex gap-1.5">
+                {FLANGS.map((fl) => (
+                  <button type="button" key={fl.k} onClick={() => setFlang(fl.k)} className={`rounded-md px-3 py-1 text-xs font-semibold transition ${flang === fl.k ? "bg-brand text-white" : "border border-slate-200 text-slate-500 hover:text-brand"}`}>{fl.label}</button>
+                ))}
+              </div>
+              {(() => {
+                const fl = FLANGS.find((x) => x.k === flang)!;
+                return (
+                  <div className="space-y-3">
+                    <Field label={`${t("admin.tariffs.name")} (${flang.toUpperCase()})`}>
+                      <input className="input" value={form[fl.nameF] || ""} onChange={(e) => setForm({ ...form, [fl.nameF]: e.target.value })} placeholder={flang === "uz" ? "Basic / Pro / Max" : ""} />
+                    </Field>
+                    <Field label={`${t("admin.tariffs.featuresLabel")} (${flang.toUpperCase()})`}>
+                      <textarea className="input min-h-[130px]" value={form[fl.featF] || ""} onChange={(e) => setForm({ ...form, [fl.featF]: e.target.value })} placeholder={t("admin.tariffs.featuresHint")} />
+                    </Field>
+                  </div>
+                );
+              })()}
+              <p className="hint mt-1">{t("admin.tariffs.i18nHint")}</p>
+            </div>
             <div className="flex flex-wrap items-center gap-4">
               <label className="flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" className="h-4 w-4 accent-brand" checked={form.is_popular} onChange={(e) => setForm({ ...form, is_popular: e.target.checked })} /> {t("admin.tariffs.popular")}</label>
               <label className="flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" className="h-4 w-4 accent-brand" checked={form.is_active} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} /> {t("admin.tariffs.active")}</label>
@@ -443,6 +477,8 @@ function PartnersSection({ businesses, templates, contracts, onChange, flash }: 
   const [err, setErr] = useState("");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<"az" | "created" | "templates" | "contracts">("az");
+  const [page, setPage] = useState(0);
+  const PAGE_SIZE = 10;
 
   function copy(text: string, what: string) {
     copyText(text).then((ok) => flash(ok ? `${what} ${t("admin.toast.copiedSuffix")}` : t("admin.toast.copyFailed")));
@@ -500,9 +536,9 @@ function PartnersSection({ businesses, templates, contracts, onChange, flash }: 
             <div className="mb-4 flex flex-wrap items-center gap-3">
               <div className="relative max-w-sm flex-1">
                 <svg className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></svg>
-                <input className="input pl-9" placeholder={t("admin.partners.search")} value={query} onChange={(e) => setQuery(e.target.value)} />
+                <input className="input pl-9" placeholder={t("admin.partners.search")} value={query} onChange={(e) => { setQuery(e.target.value); setPage(0); }} />
               </div>
-              <select className="input max-w-[220px]" value={sort} onChange={(e) => setSort(e.target.value as any)} title={t("admin.partners.sortBy")}>
+              <select className="input max-w-[220px]" value={sort} onChange={(e) => { setSort(e.target.value as any); setPage(0); }} title={t("admin.partners.sortBy")}>
                 <option value="az">{t("admin.partners.sortAz")}</option>
                 <option value="created">{t("admin.partners.sortCreated")}</option>
                 <option value="templates">{t("admin.partners.sortTemplates")}</option>
@@ -526,27 +562,42 @@ function PartnersSection({ businesses, templates, contracts, onChange, flash }: 
               });
               if (sorted.length === 0)
                 return <div className="panel px-5 py-10 text-center text-sm text-slate-400">{t("admin.partners.noResults")}</div>;
+              const totalPages = Math.ceil(sorted.length / PAGE_SIZE);
+              const safePage = Math.min(page, totalPages - 1);
+              const pageItems = sorted.slice(safePage * PAGE_SIZE, safePage * PAGE_SIZE + PAGE_SIZE);
               return (
-                <div className="panel divide-y divide-slate-100 overflow-hidden">
-                  {sorted.map((b: any, i: number) => {
-                    const st = b.status || "active";
-                    const stCls = st === "active" ? "bg-emerald-50 text-emerald-700" : st === "suspended" ? "bg-amber-100 text-amber-800" : "bg-red-50 text-red-700";
-                    return (
-                      <button key={b.id} onClick={() => openPartner(b.id)} className="flex w-full items-center gap-3 px-5 py-3.5 text-left transition hover:bg-slate-50">
-                        <span className="w-6 shrink-0 text-center text-sm font-bold text-slate-300">{i + 1}</span>
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand"><IconBuilding width={20} height={20} /></span>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-2">
-                            <h3 className="truncate font-semibold text-brand-900">{b.name}</h3>
-                            <span className={`badge ${stCls}`}>{t(`admin.status.${st}`)}</span>
+                <>
+                  <div className="panel divide-y divide-slate-100 overflow-hidden">
+                    {pageItems.map((b: any, i: number) => {
+                      const num = safePage * PAGE_SIZE + i + 1;
+                      const st = b.status || "active";
+                      const stCls = st === "active" ? "bg-emerald-50 text-emerald-700" : st === "suspended" ? "bg-amber-100 text-amber-800" : "bg-red-50 text-red-700";
+                      return (
+                        <button key={b.id} onClick={() => openPartner(b.id)} className="flex w-full items-center gap-3 px-5 py-3.5 text-left transition hover:bg-slate-50">
+                          <span className="w-6 shrink-0 text-center text-sm font-bold text-slate-300">{num}</span>
+                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand"><IconBuilding width={20} height={20} /></span>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-2">
+                              <h3 className="truncate font-semibold text-brand-900">{b.name}</h3>
+                              <span className={`badge ${stCls}`}>{t(`admin.status.${st}`)}</span>
+                            </div>
+                            <div className="mt-0.5 text-xs text-slate-400">{b._tc} {t("admin.unit.templates")} · {b._cc} {t("admin.unit.contracts")}</div>
                           </div>
-                          <div className="mt-0.5 text-xs text-slate-400">{b._tc} {t("admin.unit.templates")} · {b._cc} {t("admin.unit.contracts")}</div>
-                        </div>
-                        <span className="shrink-0 text-brand"><IconArrowRight width={18} height={18} /></span>
-                      </button>
-                    );
-                  })}
-                </div>
+                          <span className="shrink-0 text-brand"><IconArrowRight width={18} height={18} /></span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {totalPages > 1 && (
+                    <div className="mt-4 flex flex-wrap items-center justify-center gap-1.5">
+                      <button onClick={() => setPage(Math.max(0, safePage - 1))} disabled={safePage === 0} className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm text-slate-600 transition hover:border-brand hover:text-brand disabled:opacity-40">‹</button>
+                      {Array.from({ length: totalPages }).map((_, p) => (
+                        <button key={p} onClick={() => setPage(p)} className={`min-w-9 rounded-lg px-2.5 py-1.5 text-sm font-semibold transition ${p === safePage ? "bg-brand text-white" : "border border-slate-200 text-slate-600 hover:border-brand hover:text-brand"}`}>{p + 1}</button>
+                      ))}
+                      <button onClick={() => setPage(Math.min(totalPages - 1, safePage + 1))} disabled={safePage === totalPages - 1} className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm text-slate-600 transition hover:border-brand hover:text-brand disabled:opacity-40">›</button>
+                    </div>
+                  )}
+                </>
               );
             })()}
           </>

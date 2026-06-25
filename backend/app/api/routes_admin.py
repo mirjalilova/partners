@@ -13,9 +13,9 @@ from app.models.models import (
     Business,
     BusinessSeal,
     Contract,
-    Plan,
     Signature,
     Template,
+    Tier,
     User,
 )
 from app.schemas.schemas import (
@@ -25,9 +25,9 @@ from app.schemas.schemas import (
     BusinessUpdate,
     ContractDetail,
     ContractOut,
-    PlanCreate,
-    PlanOut,
-    PlanUpdate,
+    TierCreate,
+    TierOut,
+    TierUpdate,
 )
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -180,39 +180,39 @@ def contract_detail(contract_id: int, db: Session = Depends(get_db)) -> Contract
     )
 
 
-# ---------- Subscription plans (tariffs) ----------
-@router.get("/plans", response_model=list[PlanOut], dependencies=[Depends(require_admin)])
-def list_plans(db: Session = Depends(get_db)) -> list[Plan]:
-    """All plans (incl. inactive) for the admin to manage."""
-    return list(db.scalars(select(Plan).order_by(Plan.sort_order, Plan.months, Plan.id)))
+# ---------- Subscription tiers (Basic / Pro / Max) ----------
+@router.get("/tiers", response_model=list[TierOut], dependencies=[Depends(require_admin)])
+def list_tiers(db: Session = Depends(get_db)) -> list[Tier]:
+    """All tiers (incl. inactive) for the admin to manage."""
+    return list(db.scalars(select(Tier).order_by(Tier.sort_order, Tier.id)))
 
 
-@router.post("/plans", response_model=PlanOut, dependencies=[Depends(require_admin)])
-def create_plan(body: PlanCreate, db: Session = Depends(get_db)) -> Plan:
-    plan = Plan(**body.model_dump())
-    db.add(plan)
+@router.post("/tiers", response_model=TierOut, dependencies=[Depends(require_admin)])
+def create_tier(body: TierCreate, db: Session = Depends(get_db)) -> Tier:
+    tier = Tier(**body.model_dump())
+    db.add(tier)
     db.commit()
-    db.refresh(plan)
-    return plan
+    db.refresh(tier)
+    return tier
 
 
-@router.put("/plans/{plan_id}", response_model=PlanOut, dependencies=[Depends(require_admin)])
-def update_plan(plan_id: int, body: PlanUpdate, db: Session = Depends(get_db)) -> Plan:
-    plan = db.get(Plan, plan_id)
-    if not plan:
+@router.put("/tiers/{tier_id}", response_model=TierOut, dependencies=[Depends(require_admin)])
+def update_tier(tier_id: int, body: TierUpdate, db: Session = Depends(get_db)) -> Tier:
+    tier = db.get(Tier, tier_id)
+    if not tier:
         raise HTTPException(status_code=404, detail="Tarif topilmadi")
     for k, v in body.model_dump().items():
-        setattr(plan, k, v)
+        setattr(tier, k, v)
     db.commit()
-    db.refresh(plan)
-    return plan
+    db.refresh(tier)
+    return tier
 
 
-@router.delete("/plans/{plan_id}", dependencies=[Depends(require_admin)])
-def delete_plan(plan_id: int, db: Session = Depends(get_db)) -> dict:
-    plan = db.get(Plan, plan_id)
-    if not plan:
+@router.delete("/tiers/{tier_id}", dependencies=[Depends(require_admin)])
+def delete_tier(tier_id: int, db: Session = Depends(get_db)) -> dict:
+    tier = db.get(Tier, tier_id)
+    if not tier:
         raise HTTPException(status_code=404, detail="Tarif topilmadi")
-    db.delete(plan)
+    db.delete(tier)
     db.commit()
     return {"ok": True}

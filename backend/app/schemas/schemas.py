@@ -264,26 +264,30 @@ class SealUpsert(BaseModel):
     logo_image: str | None = None
 
 
-# ---------- Subscription plans (tariffs) ----------
-class PlanBase(BaseModel):
+# ---------- Subscription tiers (Basic / Pro / Max) ----------
+class TierBase(BaseModel):
     name: str
-    months: int = 1
-    price: int = 0
-    discount_percent: int = 0
+    name_ru: str | None = None
+    name_en: str | None = None
+    price_1mo: int = 0
+    price_3mo: int = 0
+    price_1yr: int = 0
     is_popular: bool = False
     is_active: bool = True
     sort_order: int = 0
     features: list[str] = []
+    features_ru: list[str] | None = None
+    features_en: list[str] | None = None
 
 
-class PlanCreate(PlanBase):
+class TierCreate(TierBase):
     pass
 
 
-class PlanUpdate(PlanBase):
+class TierUpdate(TierBase):
     pass
 
 
-class PlanOut(PlanBase):
+class TierOut(TierBase):
     model_config = ConfigDict(from_attributes=True)
     id: int

@@ -1,20 +1,20 @@
-"""Public, unauthenticated endpoints the frontend needs (e.g. pricing plans)."""
+"""Public, unauthenticated endpoints the frontend needs (e.g. pricing tiers)."""
 from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
-from app.models.models import Plan
-from app.schemas.schemas import PlanOut
+from app.models.models import Tier
+from app.schemas.schemas import TierOut
 
 router = APIRouter(prefix="/public", tags=["public"])
 
 
-@router.get("/plans", response_model=list[PlanOut])
-def list_active_plans(db: Session = Depends(get_db)) -> list[Plan]:
-    """Active subscription plans for the owner pricing page (no auth)."""
+@router.get("/tiers", response_model=list[TierOut])
+def list_active_tiers(db: Session = Depends(get_db)) -> list[Tier]:
+    """Active subscription tiers for the owner pricing page (no auth)."""
     return list(
         db.scalars(
-            select(Plan).where(Plan.is_active.is_(True)).order_by(Plan.sort_order, Plan.months, Plan.id)
+            select(Tier).where(Tier.is_active.is_(True)).order_by(Tier.sort_order, Tier.id)
         ).all()
     )

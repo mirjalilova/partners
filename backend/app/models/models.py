@@ -172,16 +172,22 @@ class AuditLog(Base, TimestampMixin):
     contract: Mapped["Contract"] = relationship(back_populates="audit_logs")
 
 
-class Plan(Base, TimestampMixin):
-    """Subscription tariff — admin-managed, shown on the owner pricing page."""
-    __tablename__ = "plans"
+class Tier(Base, TimestampMixin):
+    """Subscription tier (Basic / Pro / Max) — admin-managed. Each tier has prices for
+    1 month / 3 months / 1 year, and its own feature list. Shown on the owner pricing page."""
+    __tablename__ = "tiers"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    name: Mapped[str] = mapped_column(String(120), nullable=False)
-    months: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
-    price: Mapped[int] = mapped_column(Integer, default=0, nullable=False)  # total, in UZS
-    discount_percent: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    # name / features are the Uzbek (base) version; *_ru / *_en hold translations (fallback to base)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)  # Basic / Pro / Max
+    name_ru: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    name_en: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    price_1mo: Mapped[int] = mapped_column(Integer, default=0, nullable=False)  # UZS
+    price_3mo: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    price_1yr: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     is_popular: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     sort_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
-    features: Mapped[list] = mapped_column(JSONB, default=list, nullable=False)  # list[str]
+    features: Mapped[list] = mapped_column(JSONB, default=list, nullable=False)  # list[str] (uz)
+    features_ru: Mapped[list | None] = mapped_column(JSONB, nullable=True)
+    features_en: Mapped[list | None] = mapped_column(JSONB, nullable=True)

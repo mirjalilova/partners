@@ -53,6 +53,7 @@ export const dictAdmin: DictFragment = {
   "admin.tariffs.updated": { uz: "Tarif yangilandi.", en: "Plan updated.", ru: "Тариф обновлён." },
   "admin.tariffs.deleted": { uz: "Tarif o'chirildi.", en: "Plan deleted.", ru: "Тариф удалён." },
   "admin.tariffs.deleteConfirm": { uz: "Bu tarifni o'chirasizmi?", en: "Delete this plan?", ru: "Удалить этот тариф?" },
+  "admin.tariffs.i18nHint": { uz: "Har til uchun nom va imkoniyatlarni alohida yozing. RU/EN bo'sh bo'lsa — UZ ishlatiladi.", en: "Write the name and features for each language. If RU/EN is empty, UZ is used.", ru: "Заполните название и возможности для каждого языка. Если RU/EN пусто — берётся UZ." },
   "admin.table.phone": { uz: "Telefon", en: "Phone", ru: "Телефон" },
   "admin.table.status": { uz: "Holat", en: "Status", ru: "Статус" },
   "admin.table.details": { uz: "Batafsil →", en: "Details →", ru: "Подробнее →" },

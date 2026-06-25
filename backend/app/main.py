@@ -88,6 +88,10 @@ def _migrate() -> None:
         "ALTER TABLE contracts ADD COLUMN IF NOT EXISTS client_signature_required BOOLEAN DEFAULT TRUE NOT NULL",
         "ALTER TABLE businesses ADD COLUMN IF NOT EXISTS status VARCHAR(20) DEFAULT 'active' NOT NULL",
         "ALTER TABLE business_seals ADD COLUMN IF NOT EXISTS logo_image TEXT",
+        "ALTER TABLE tiers ADD COLUMN IF NOT EXISTS name_ru VARCHAR(120)",
+        "ALTER TABLE tiers ADD COLUMN IF NOT EXISTS name_en VARCHAR(120)",
+        "ALTER TABLE tiers ADD COLUMN IF NOT EXISTS features_ru JSONB",
+        "ALTER TABLE tiers ADD COLUMN IF NOT EXISTS features_en JSONB",
     ]
     with engine.begin() as conn:
         for sql in cols:
@@ -98,25 +102,35 @@ def _migrate() -> None:
         conn.execute(text("ALTER TYPE contractstatus ADD VALUE IF NOT EXISTS 'revoked'"))
 
 
-def _seed_plans() -> None:
-    """Insert the 3 default tariff plans once, if none exist yet."""
-    from app.models.models import Plan
+def _seed_tiers() -> None:
+    """Insert the 3 default subscription tiers (Basic / Pro / Max) once, if none exist."""
+    from app.models.models import Tier
 
-    feats = [
-        "Cheksiz shartnomalar",
-        "Cheksiz shablonlar",
-        "QR tekshiruv va audit jurnali",
-        "Imzo zonalari, logo, muhr",
-        "E-IMZO (tez orada)",
-        "Qo'llab-quvvatlash",
-    ]
     with SessionLocal() as db:
-        if db.scalar(select(Plan)):
+        if db.scalar(select(Tier)):
             return
         db.add_all([
-            Plan(name="1 oy", months=1, price=199000, discount_percent=0, is_popular=False, sort_order=1, features=feats),
-            Plan(name="3 oy", months=3, price=537000, discount_percent=10, is_popular=True, sort_order=2, features=feats),
-            Plan(name="1 yil", months=12, price=1790000, discount_percent=25, is_popular=False, sort_order=3, features=feats),
+            Tier(
+                name="Basic", name_ru="Basic", name_en="Basic",
+                price_1mo=149000, price_3mo=399000, price_1yr=1490000, is_popular=False, sort_order=1,
+                features=["50 shartnoma / oy", "3 ta shablon", "QR tekshiruv va audit jurnali", "Imzo zonalari va muhr", "Email qo'llab-quvvatlash"],
+                features_ru=["50 договоров / мес", "3 шаблона", "QR-проверка и журнал аудита", "Зоны подписи и печать", "Поддержка по email"],
+                features_en=["50 contracts / mo", "3 templates", "QR verification & audit log", "Signature zones & seal", "Email support"],
+            ),
+            Tier(
+                name="Pro", name_ru="Pro", name_en="Pro",
+                price_1mo=299000, price_3mo=799000, price_1yr=2990000, is_popular=True, sort_order=2,
+                features=["Cheksiz shartnomalar", "Cheksiz shablonlar", "QR tekshiruv va audit jurnali", "Imzo zonalari va muhr", "Logo joylashtirish (brending)", "E-IMZO (tez orada)", "Telegram bot (mijozga)", "5 foydalanuvchi", "Tezkor qo'llab-quvvatlash"],
+                features_ru=["Безлимитные договоры", "Безлимитные шаблоны", "QR-проверка и журнал аудита", "Зоны подписи и печать", "Размещение логотипа (брендинг)", "E-IMZO (скоро)", "Telegram-бот (для клиента)", "5 пользователей", "Быстрая поддержка"],
+                features_en=["Unlimited contracts", "Unlimited templates", "QR verification & audit log", "Signature zones & seal", "Logo placement (branding)", "E-IMZO (coming soon)", "Telegram bot (for client)", "5 users", "Priority support"],
+            ),
+            Tier(
+                name="Max", name_ru="Max", name_en="Max",
+                price_1mo=599000, price_3mo=1599000, price_1yr=5990000, is_popular=False, sort_order=3,
+                features=["Pro'dagi barcha imkoniyatlar", "White-label (private label)", "API integratsiya", "Cheksiz foydalanuvchi", "Shaxsiy menejer"],
+                features_ru=["Все возможности Pro", "White-label (private label)", "API-интеграция", "Безлимит пользователей", "Персональный менеджер"],
+                features_en=["Everything in Pro", "White-label (private label)", "API integration", "Unlimited users", "Dedicated manager"],
+            ),
         ])
         db.commit()
 
@@ -128,7 +142,7 @@ def on_startup() -> None:
     Base.metadata.create_all(bind=engine)
     _migrate()
     _seed_admin()
-    _seed_plans()
+    _seed_tiers()
 
 
 @app.get("/health", tags=["health"])
