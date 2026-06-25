@@ -39,6 +39,10 @@ services:
       # Relative API base -> same origin -> goes through the Next.js proxy (no CORS, no :8000 from the browser)
       NEXT_PUBLIC_API_URL: /api/v1
       API_PROXY_TARGET: http://backend:8000
+      # File changes over the Docker bind mount aren't always seen via inotify -> poll instead,
+      # so `next dev` actually recompiles on edits (fixes stale routes like a stuck "/").
+      WATCHPACK_POLLING: "true"
+      CHOKIDAR_USEPOLLING: "true"
     ports:
       - "3000:3000"
     volumes:

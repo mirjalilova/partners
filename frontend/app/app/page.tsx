@@ -389,14 +389,26 @@ function CreateSection({ templates, onCreated, flash, goList }: any) {
       ) : (
         <div className="card max-w-xl">
           <label className="label">{t("owner.template")}</label>
-          <select
-            className="input"
-            value={selected?.id || ""}
-            onChange={(e) => { const tpl = templates.find((x: any) => x.id === Number(e.target.value)); setSelected(tpl || null); setValues({}); }}
-          >
-            <option value="">{t("owner.select")}</option>
-            {templates.map((tpl: any) => <option key={tpl.id} value={tpl.id}>{tpl.title}</option>)}
-          </select>
+          <div className="max-h-96 space-y-2 overflow-y-auto">
+            {templates.map((tpl: any) => {
+              const on = selected?.id === tpl.id;
+              return (
+                <button
+                  type="button"
+                  key={tpl.id}
+                  onClick={() => { setSelected(tpl); setValues({}); }}
+                  className={`flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left transition ${on ? "border-brand bg-brand/5 ring-1 ring-brand/30" : "border-slate-200 hover:border-brand hover:bg-slate-50"}`}
+                >
+                  <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${on ? "bg-brand text-white" : "bg-slate-100 text-slate-500"}`}><IconFile width={18} height={18} /></span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold text-brand-900">{tpl.title}</span>
+                    <span className="block text-xs text-slate-400">{(tpl.variables || []).length} {t("owner.fieldsCount")}</span>
+                  </span>
+                  {on && <IconCheckCircle width={20} height={20} className="shrink-0 text-brand" />}
+                </button>
+              );
+            })}
+          </div>
 
           {selected && (
             <form onSubmit={submit} className="mt-5 space-y-3">

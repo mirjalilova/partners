@@ -34,7 +34,7 @@ export default function AuditPage({ params }: { params: { publicId: string } }) 
     <div className="min-h-screen bg-slate-50">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-2xl items-center justify-between px-4 py-3.5">
-          <Link href="/"><Logo /></Link>
+          <Link href="/home"><Logo /></Link>
           <Link href={`/verify/${publicId}`} className="text-sm text-brand hover:underline">← {t("client.backToVerification")}</Link>
         </div>
       </header>

@@ -34,7 +34,7 @@ export default function OwnerRegister() {
     <div className="grid min-h-screen lg:grid-cols-2">
       <div className="flex flex-col justify-center px-6 py-10 sm:px-12 lg:px-20">
         <div className="mx-auto w-full max-w-sm">
-          <Link href="/"><Logo /></Link>
+          <Link href="/home"><Logo /></Link>
           <h1 className="mt-10 text-2xl font-bold text-brand-900">{t("owner.registerTitle")}</h1>
           <p className="mt-1.5 text-sm text-slate-500">{t("owner.registerSubtitle")}</p>
 

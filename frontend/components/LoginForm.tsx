@@ -54,7 +54,7 @@ export default function LoginForm({
       <div className="flex flex-col justify-center px-6 py-10 sm:px-12 lg:px-20">
         <div className="mx-auto w-full max-w-sm">
           <div className="flex items-center justify-between">
-            <Link href="/"><Logo /></Link>
+            <Link href="/home"><Logo /></Link>
             <LangSwitcher />
           </div>
           <h1 className="mt-10 text-2xl font-bold text-brand-900">{t(titleKey)}</h1>
@@ -86,7 +86,7 @@ export default function LoginForm({
             </p>
           )}
           <p className="mt-3 text-center text-sm text-slate-400">
-            <Link href="/" className="hover:text-brand">{t("common.toHome")}</Link>
+            <Link href="/home" className="hover:text-brand">{t("common.toHome")}</Link>
           </p>
         </div>
       </div>

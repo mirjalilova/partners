@@ -63,6 +63,7 @@ export const dictOwner: DictFragment = {
   "owner.noTemplateTitle": { uz: "Shablon yo'q", en: "No templates", ru: "Нет шаблонов" },
   "owner.noTemplateSubtitle": { uz: "Admin sizning hamkoringiz uchun shablon qo'shishi kerak.", en: "An admin needs to add a template for your partner account.", ru: "Администратор должен добавить шаблон для вашего партнёра." },
   "owner.template": { uz: "Shablon", en: "Template", ru: "Шаблон" },
+  "owner.fieldsCount": { uz: "maydon", en: "fields", ru: "полей" },
   "owner.select": { uz: "Tanlang", en: "Select", ru: "Выберите" },
   "owner.fieldsYouFill": { uz: "Siz to'ldiradigan maydonlar", en: "Fields you fill in", ru: "Поля, которые заполняете вы" },
   "owner.noOwnerFields": { uz: "Bu shablonda siz to'ldiradigan maydon yo'q.", en: "This template has no fields for you to fill in.", ru: "В этом шаблоне нет полей для заполнения вами." },

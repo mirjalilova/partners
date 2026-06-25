@@ -32,7 +32,7 @@ export default function VerifyPage({ params }: { params: { publicId: string } })
     <div className="min-h-screen bg-slate-50">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-lg items-center justify-between px-4 py-3.5">
-          <Link href="/"><Logo /></Link>
+          <Link href="/home"><Logo /></Link>
           <span className="badge bg-brand/10 text-brand"><IconQr width={13} height={13} /> {t("client.verification")}</span>
         </div>
       </header>
