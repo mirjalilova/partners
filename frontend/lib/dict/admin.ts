@@ -25,6 +25,11 @@ export const dictAdmin: DictFragment = {
   "admin.table.partner": { uz: "Hamkor", en: "Partner", ru: "Партнёр" },
   "admin.partners.search": { uz: "Hamkorni qidirish...", en: "Search partners...", ru: "Поиск партнёров..." },
   "admin.partners.noResults": { uz: "Hech narsa topilmadi", en: "No results", ru: "Ничего не найдено" },
+  "admin.partners.sortBy": { uz: "Saralash", en: "Sort by", ru: "Сортировка" },
+  "admin.partners.sortAz": { uz: "Nomi (A–Z)", en: "Name (A–Z)", ru: "Имя (А–Я)" },
+  "admin.partners.sortCreated": { uz: "Yaratilgan sana", en: "Date created", ru: "По дате создания" },
+  "admin.partners.sortTemplates": { uz: "Shablonlar soni", en: "Templates count", ru: "По числу шаблонов" },
+  "admin.partners.sortContracts": { uz: "Shartnomalar soni", en: "Contracts count", ru: "По числу договоров" },
   // Tariffs (plans) management
   "admin.tariffs.title": { uz: "Tariflar", en: "Plans", ru: "Тарифы" },
   "admin.tariffs.subtitle": { uz: "Obuna rejalarini qo'shing, tahrirlang yoki o'chiring", en: "Add, edit or delete subscription plans", ru: "Добавляйте, редактируйте или удаляйте тарифы" },

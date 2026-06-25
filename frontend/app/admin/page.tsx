@@ -442,6 +442,7 @@ function PartnersSection({ businesses, templates, contracts, onChange, flash }: 
   const [biz, setBiz] = useState({ name: "", owner_full_name: "", owner_email: "", owner_password: "", owner_phone: "" });
   const [err, setErr] = useState("");
   const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<"az" | "created" | "templates" | "contracts">("az");
 
   function copy(text: string, what: string) {
     copyText(text).then((ok) => flash(ok ? `${what} ${t("admin.toast.copiedSuffix")}` : t("admin.toast.copyFailed")));
@@ -495,31 +496,51 @@ function PartnersSection({ businesses, templates, contracts, onChange, flash }: 
           <EmptyState Icon={IconBuilding} title={t("admin.partners.empty")} subtitle={t("admin.partners.emptySub")} />
         ) : (
           <>
-            {/* Search */}
-            <div className="relative mb-4 max-w-sm">
-              <svg className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></svg>
-              <input className="input pl-9" placeholder={t("admin.partners.search")} value={query} onChange={(e) => setQuery(e.target.value)} />
+            {/* Search + sort */}
+            <div className="mb-4 flex flex-wrap items-center gap-3">
+              <div className="relative max-w-sm flex-1">
+                <svg className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></svg>
+                <input className="input pl-9" placeholder={t("admin.partners.search")} value={query} onChange={(e) => setQuery(e.target.value)} />
+              </div>
+              <select className="input max-w-[220px]" value={sort} onChange={(e) => setSort(e.target.value as any)} title={t("admin.partners.sortBy")}>
+                <option value="az">{t("admin.partners.sortAz")}</option>
+                <option value="created">{t("admin.partners.sortCreated")}</option>
+                <option value="templates">{t("admin.partners.sortTemplates")}</option>
+                <option value="contracts">{t("admin.partners.sortContracts")}</option>
+              </select>
             </div>
             {(() => {
-              const filtered = businesses.filter((b: any) => (b.name || "").toLowerCase().includes(query.trim().toLowerCase()));
-              if (filtered.length === 0)
+              const withCounts = businesses
+                .filter((b: any) => (b.name || "").toLowerCase().includes(query.trim().toLowerCase()))
+                .map((b: any) => ({
+                  ...b,
+                  _tc: templates.filter((tp: any) => tp.business_id === b.id).length,
+                  _cc: contracts.filter((c: any) => c.business_id === b.id).length,
+                }));
+              const sorted = withCounts.sort((a: any, b: any) => {
+                if (sort === "az") return (a.name || "").localeCompare(b.name || "");
+                if (sort === "created") return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+                if (sort === "templates") return b._tc - a._tc;
+                if (sort === "contracts") return b._cc - a._cc;
+                return 0;
+              });
+              if (sorted.length === 0)
                 return <div className="panel px-5 py-10 text-center text-sm text-slate-400">{t("admin.partners.noResults")}</div>;
               return (
                 <div className="panel divide-y divide-slate-100 overflow-hidden">
-                  {filtered.map((b: any) => {
-                    const tc = templates.filter((tp: any) => tp.business_id === b.id).length;
-                    const cc = contracts.filter((c: any) => c.business_id === b.id).length;
+                  {sorted.map((b: any, i: number) => {
                     const st = b.status || "active";
                     const stCls = st === "active" ? "bg-emerald-50 text-emerald-700" : st === "suspended" ? "bg-amber-100 text-amber-800" : "bg-red-50 text-red-700";
                     return (
-                      <button key={b.id} onClick={() => openPartner(b.id)} className="flex w-full items-center gap-4 px-5 py-3.5 text-left transition hover:bg-slate-50">
+                      <button key={b.id} onClick={() => openPartner(b.id)} className="flex w-full items-center gap-3 px-5 py-3.5 text-left transition hover:bg-slate-50">
+                        <span className="w-6 shrink-0 text-center text-sm font-bold text-slate-300">{i + 1}</span>
                         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand"><IconBuilding width={20} height={20} /></span>
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2">
                             <h3 className="truncate font-semibold text-brand-900">{b.name}</h3>
                             <span className={`badge ${stCls}`}>{t(`admin.status.${st}`)}</span>
                           </div>
-                          <div className="mt-0.5 text-xs text-slate-400">{tc} {t("admin.unit.templates")} · {cc} {t("admin.unit.contracts")}</div>
+                          <div className="mt-0.5 text-xs text-slate-400">{b._tc} {t("admin.unit.templates")} · {b._cc} {t("admin.unit.contracts")}</div>
                         </div>
                         <span className="shrink-0 text-brand"><IconArrowRight width={18} height={18} /></span>
                       </button>
