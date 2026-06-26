@@ -109,6 +109,8 @@ class Contract(Base, TimestampMixin):
     access_code: Mapped[str | None] = mapped_column(String(32), nullable=True)
     # Whether the client must draw a signature (owner chooses before sending; default yes)
     client_signature_required: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    # Optional template sections the owner turned OFF for this contract (keys); empty = all kept
+    excluded_sections: Mapped[list] = mapped_column(JSONB, default=list, nullable=False)
     pdf_path: Mapped[str | None] = mapped_column(String(512), nullable=True)
     status: Mapped[ContractStatus] = mapped_column(
         Enum(ContractStatus), default=ContractStatus.draft, nullable=False

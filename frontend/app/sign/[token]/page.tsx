@@ -8,6 +8,7 @@ import SignaturePad from "@/components/SignaturePad";
 import { IconCheckCircle, IconFile, IconShield, IconSignature } from "@/components/icons";
 import { api } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
+import { STD_FIELD_KEYS } from "@/lib/fieldLabels";
 import { UZ_REGIONS } from "@/lib/uzbekistan";
 
 type Step = "form" | "otp" | "sign" | "done";
@@ -60,14 +61,14 @@ export default function SignPage({ params }: { params: { token: string } }) {
   function validateForm(): string {
     if (!familiya.trim() || !NAME_RE.test(familiya.trim())) return t("client.errLastName");
     if (!ism.trim() || !NAME_RE.test(ism.trim())) return t("client.errFirstName");
-    if (sharif.trim() && !NAME_RE.test(sharif.trim())) return t("client.errMiddleName");
+    if (!sharif.trim() || !NAME_RE.test(sharif.trim())) return t("client.errMiddleName");
     if (phoneDigits.length !== 9) return t("client.errPhone");
     if (!addr.region) return t("client.errRegion");
     if (!addr.district) return t("client.errDistrict");
     if (!addr.street.trim()) return t("client.errStreet");
     for (const v of extraClientVars) {
       const val = (values[v.key] || "").trim();
-      if (!val) return `${v.label}: ${t("client.errRequired")}`;
+      if (!val) return `${STD_FIELD_KEYS[v.key] ? t(STD_FIELD_KEYS[v.key]) : v.label}: ${t("client.errRequired")}`;
       if (v.key === "client_passport" && !/^[A-Za-z]{2}\d{7}$/.test(val.replace(/\s/g, ""))) return t("client.errPassport");
     }
     if (!agree) return t("client.errConsentFirst");
@@ -183,7 +184,7 @@ export default function SignPage({ params }: { params: { token: string } }) {
           <div className="grid gap-3 sm:grid-cols-3">
             <div><label className="label">{t("client.lastName")}</label><input className="input" value={familiya} onChange={(e) => setFamiliya(e.target.value)} placeholder={t("client.lastName")} /></div>
             <div><label className="label">{t("client.firstName")}</label><input className="input" value={ism} onChange={(e) => setIsm(e.target.value)} placeholder={t("client.firstName")} /></div>
-            <div><label className="label">{t("client.middleName")}</label><input className="input" value={sharif} onChange={(e) => setSharif(e.target.value)} placeholder={t("client.middleNameOptional")} /></div>
+            <div><label className="label">{t("client.middleName")}</label><input className="input" value={sharif} onChange={(e) => setSharif(e.target.value)} placeholder={t("client.middleName")} /></div>
           </div>
 
           {/* Phone with +998 prefix */}
@@ -224,7 +225,7 @@ export default function SignPage({ params }: { params: { token: string } }) {
           {/* Template-driven extra fields (passport, etc.) */}
           {extraClientVars.map((v: any) => (
             <div key={v.key}>
-              <label className="label">{v.label}</label>
+              <label className="label">{STD_FIELD_KEYS[v.key] ? t(STD_FIELD_KEYS[v.key]) : v.label}</label>
               {v.type === "date" ? (
                 <DateInput value={values[v.key] || ""} onChange={(iso) => setValues({ ...values, [v.key]: iso })} />
               ) : (

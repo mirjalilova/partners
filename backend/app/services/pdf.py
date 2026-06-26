@@ -31,6 +31,27 @@ SIGN_OWNER_MARKER = "[[CF_SIGN_OWNER]]"     # owner-only signature zone
 # Where the owner placed the partner logo (via the "Logo bloki" palette item).
 LOGO_MARKER = "[[CF_LOGO]]"
 
+# Optional template sections are wrapped in HTML comments (admin "Ixtiyoriy band"):
+#   <!--CFOPT:key:Label--> ...content... <!--/CFOPT:key-->
+_OPT_START_RE = re.compile(r"<!--CFOPT:([A-Za-z0-9_]+):([^>]*?)-->")
+
+
+def list_optional_sections(content: str | None) -> list[dict]:
+    """The optional sections declared in a template (for the owner's toggles)."""
+    return [{"key": m.group(1), "label": (m.group(2) or "").strip()} for m in _OPT_START_RE.finditer(content or "")]
+
+
+def apply_optional(content: str | None, excluded: list[str] | None) -> str:
+    """Remove the optional sections the owner turned off, then strip all CFOPT markers."""
+    text = content or ""
+    for key in (excluded or []):
+        text = re.sub(
+            r"<!--CFOPT:" + re.escape(str(key)) + r":[^>]*?-->.*?<!--/CFOPT:" + re.escape(str(key)) + r"-->",
+            "", text, flags=re.S,
+        )
+    # Strip any remaining markers (kept sections render normally)
+    return re.sub(r"<!--/?CFOPT:[^>]*?-->", "", text)
+
 
 def _safe_img(src: str | None, alt: str, width: int) -> str:
     if src and _DATA_IMG_RE.match(src):
@@ -63,13 +84,16 @@ _HTML_HEAD = """<!DOCTYPE html>
   .cf-sign-table { width: 100%; margin-top: 36pt; }
   .cf-sign-table td { width: 50%; text-align: center; vertical-align: top; padding: 0 10pt; border: none; }
   .cf-sig-line { border-top: 1px solid #333; margin-top: 4pt; padding-top: 3pt; font-size: 11pt; }
-  /* Individual signature zone — a bordered box showing where/how big the signature is */
-  .cf-sign-zone { display: inline-block; width: 250pt; min-height: 86pt; vertical-align: top;
-                  border: 1px dashed #9aa0aa; border-radius: 5pt; padding: 6pt 10pt; margin: 6pt 8pt 6pt 0; }
-  .cf-sign-role { font-size: 9.5pt; font-weight: bold; color: #555; text-transform: uppercase; }
-  .cf-sign-area { min-height: 46pt; text-align: center; padding-top: 2pt; }
-  .cf-sign-area img { max-height: 58pt; }
-  .cf-sign-name { border-top: 1px solid #333; margin-top: 3pt; padding-top: 3pt; font-size: 10.5pt; }
+  /* Professional signature block for the FINAL document (no box): role on top, the
+     signature/seal above a solid line, and the full name beneath it. */
+  table.cf-sign-clean { display: inline-table; border-collapse: collapse; vertical-align: top; margin: 1pt 0 4pt 8pt; }
+  table.cf-sign-clean td { border: none; padding: 0; vertical-align: bottom; }
+  .cf-sc-sig { line-height: 0; }
+  .cf-sc-simg { height: 32pt; width: auto; max-width: 170pt; vertical-align: bottom; margin-right: 10pt; }
+  .cf-sc-seal { height: 46pt; width: auto; vertical-align: bottom; }
+  .cf-sc-line { border-top: 1px solid #333; }
+  .cf-sc-name { font-size: 10.5pt; color: #1a1a1a; margin-top: 3pt; }
+  .cf-sc-hint { font-size: 8.5pt; color: #888; margin-top: 1pt; }
   .cf-verify-table { width: 100%; margin-top: 26pt; }
   .cf-verify-table td { border: none; vertical-align: middle; padding: 0; }
   .cf-cid { font-size: 13pt; font-weight: bold; }
@@ -104,28 +128,63 @@ def _signatures_block(sig: dict) -> str:
     return f'<table class="cf-sign-table"><tr>{client}{owner}</tr></table>'
 
 
-def _signature_zone(title: str, name: str, signature: str | None, seal: str | None = None,
-                    width_pt: int = 240, height_pt: int = 88) -> str:
-    """A single bordered signature zone, sized by the author (the box shows its area)."""
-    imgs = _safe_img(signature, "signature", min(width_pt - 30, 160)) + _safe_img(seal, "seal", 90)
-    return (
-        f'<div class="cf-sign-zone" style="width:{width_pt}pt;min-height:{height_pt}pt">'
-        f'<div class="cf-sign-role">{html.escape(title)}</div>'
-        f'<div class="cf-sign-area">{imgs}</div>'
-        f'<div class="cf-sign-name">{html.escape(name or "")}</div>'
-        "</div>"
+def _signature_zone(name: str, signature: str | None, seal: str | None = None,
+                    width_pt: int = 240, height_pt: int = 88, align: str = "left") -> str:
+    """A clean, professional signature block (no box): the signature/seal sitting just
+    above a solid line, with the full name (F.I.O.) beneath it. No role caption — the
+    author writes their own label (e.g. "imzo:") in the document. Honours the alignment
+    the author gave the zone in the editor."""
+    # Height-controlled (not width) so the signature is a consistent, compact height that
+    # sits right next to the author's "imzo:" label, with aspect ratio preserved.
+    sig = f'<img class="cf-sc-simg" src="{signature}" alt="signature"/>' if signature and _DATA_IMG_RE.match(signature) else ""
+    sl = f'<img class="cf-sc-seal" src="{seal}" alt="seal"/>' if seal and _DATA_IMG_RE.match(seal) else ""
+    # When signed, the image defines the height (compact — sits right next to the author's
+    # "imzo:" label). When empty (preview), reserve a small blank signing area above the line.
+    if sig or sl:
+        sig_div = f'<div class="cf-sc-sig">{sig}{sl}</div>'
+    else:
+        sig_h = max(30, round(height_pt * 0.5))
+        sig_div = f'<div class="cf-sc-sig" style="height:{sig_h}pt"></div>'
+    name_html = (
+        f'<div class="cf-sc-name">{html.escape(name)}</div>' if name
+        else '<div class="cf-sc-hint">F.I.O. / imzo</div>'
+    )
+    table = (
+        f'<table class="cf-sign-clean" style="width:{width_pt}pt"><tr><td>'
+        f'{sig_div}'
+        '<div class="cf-sc-line"></div>'
+        f'{name_html}'
+        "</td></tr></table>"
+    )
+    if align in ("right", "center"):
+        return f'<div style="text-align:{align}">{table}</div>'
+    return table
+
+
+# Older templates pushed a signature zone to the right with manual &nbsp;/space padding
+# (no real text-align), which makes the wide block wrap back to the left in the PDF. Detect
+# that padding and convert "  ...imzo: [[CF_SIGN_X]]" into a real right-aligned line.
+_PADDED_SIGN_RE = re.compile(
+    r"(?:&nbsp;|[ \t]){6,}([^<]*?)(\[\[CF_SIGN_(?:CLIENT|OWNER)(?::\d+x\d+)?\]\])"
+)
+
+
+def _normalize_padded_sign(body: str) -> str:
+    return _PADDED_SIGN_RE.sub(
+        lambda m: f'<div style="text-align:right">{m.group(1)}{m.group(2)}</div>', body
     )
 
 
-def _apply_sign_zones(body: str, marker: str, title: str, name: str,
+def _apply_sign_zones(body: str, marker: str, name: str,
                      signature: str | None, seal: str | None = None) -> str:
-    """Replace every [[MARKER]] or [[MARKER:WIDTHxHEIGHT]] (px) with a sized signature zone."""
-    pattern = re.compile(r"\[\[" + marker + r"(?::(\d+)x(\d+))?\]\]")
+    """Replace every [[MARKER]], [[MARKER:WxH]] or [[MARKER:WxH:align]] with a sized zone."""
+    pattern = re.compile(r"\[\[" + marker + r"(?::(\d+)x(\d+))?(?::(left|right|center))?\]\]")
 
     def repl(m: "re.Match") -> str:
         w_px = int(m.group(1)) if m.group(1) else 320
         h_px = int(m.group(2)) if m.group(2) else 118
-        return _signature_zone(title, name, signature, seal, round(w_px * 0.75), round(h_px * 0.75))
+        align = m.group(3) or "left"
+        return _signature_zone(name, signature, seal, round(w_px * 0.75), round(h_px * 0.75), align)
 
     return pattern.sub(repl, body)
 
@@ -154,8 +213,9 @@ def render_filled_html(content_html: str, context: dict, logo: str | None = None
     # Logo renders in the preview; signature zones show as empty boxes so the client sees
     # exactly where the signatures will land.
     body = body.replace(LOGO_MARKER, _logo_block(logo))
-    body = _apply_sign_zones(body, "CF_SIGN_CLIENT", "Mijoz imzosi", "", None)
-    body = _apply_sign_zones(body, "CF_SIGN_OWNER", "Biznes egasi imzosi", "", None)
+    body = _normalize_padded_sign(body)
+    body = _apply_sign_zones(body, "CF_SIGN_CLIENT", "", None)
+    body = _apply_sign_zones(body, "CF_SIGN_OWNER", "", None)
     return body.replace(SIG_MARKER, "")
 
 
@@ -233,9 +293,10 @@ def render_html_contract_pdf(
     # Partner logo where the owner placed it (drop the token if no logo is set).
     filled_body = filled_body.replace(LOGO_MARKER, _logo_block(logo))
     # Individual signature zones (client / owner), placed and sized by the owner.
+    filled_body = _normalize_padded_sign(filled_body)
     s = signatures or {}
-    filled_body = _apply_sign_zones(filled_body, "CF_SIGN_CLIENT", "Mijoz imzosi", s.get("client_name", ""), s.get("client_signature"))
-    filled_body = _apply_sign_zones(filled_body, "CF_SIGN_OWNER", "Biznes egasi imzosi", s.get("owner_name", ""), s.get("owner_signature"), s.get("owner_seal"))
+    filled_body = _apply_sign_zones(filled_body, "CF_SIGN_CLIENT", s.get("client_name", ""), s.get("client_signature"))
+    filled_body = _apply_sign_zones(filled_body, "CF_SIGN_OWNER", s.get("owner_name", ""), s.get("owner_signature"), s.get("owner_seal"))
     has_individual = "[[CF_SIGN_CLIENT" in content_html or "[[CF_SIGN_OWNER" in content_html
     sig_html = _signatures_block(signatures) if signatures else ""
     if SIG_MARKER in filled_body:

@@ -25,6 +25,7 @@ import {
 import { OWNER_NAV } from "@/components/navConfig";
 import { API_URL, api, logout } from "@/lib/api";
 import { copyText } from "@/lib/clipboard";
+import { STD_FIELD_KEYS } from "@/lib/fieldLabels";
 import { useI18n } from "@/lib/i18n";
 
 const NAV = OWNER_NAV;
@@ -335,16 +336,21 @@ function CreateSection({ templates, onCreated, flash, goList }: any) {
   const [client, setClient] = useState({ client_name: "", client_phone: "" });
   const [accessCode, setAccessCode] = useState("");
   const [signatureRequired, setSignatureRequired] = useState(true);
+  const [excluded, setExcluded] = useState<string[]>([]);
   const [link, setLink] = useState("");
   const [busy, setBusy] = useState(false);
   const ownerVars = selected ? selected.variables.filter((v: any) => v.filled_by === "owner") : [];
+  // Optional sections the admin marked in this template (owner toggles them on/off)
+  const optSections = selected
+    ? [...String(selected.content || "").matchAll(/<!--CFOPT:([A-Za-z0-9_]+):([^>]*?)-->/g)].map((m: any) => ({ key: m[1], label: (m[2] || "").trim() }))
+    : [];
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!accessCode.trim()) return flash(t("owner.codeRequired"), "error");
     setBusy(true);
     try {
-      const res = await api("/contracts", { method: "POST", body: { template_id: selected.id, variable_values: values, ...client, access_code: accessCode.trim(), client_signature_required: signatureRequired } });
+      const res = await api("/contracts", { method: "POST", body: { template_id: selected.id, variable_values: values, ...client, access_code: accessCode.trim(), client_signature_required: signatureRequired, excluded_sections: excluded } });
       setLink(res.client_url);
       onCreated();
     } catch (e: any) {
@@ -373,7 +379,7 @@ function CreateSection({ templates, onCreated, flash, goList }: any) {
             </div>
           )}
           <div className="mt-5 flex gap-2">
-            <button onClick={() => { setLink(""); setSelected(null); setValues({}); setClient({ client_name: "", client_phone: "" }); setAccessCode(""); setSignatureRequired(true); }} className="btn-outline">{t("owner.createAnother")}</button>
+            <button onClick={() => { setLink(""); setSelected(null); setValues({}); setClient({ client_name: "", client_phone: "" }); setAccessCode(""); setSignatureRequired(true); setExcluded([]); }} className="btn-outline">{t("owner.createAnother")}</button>
             <button onClick={goList} className="btn-primary">{t("owner.goToContracts")}</button>
           </div>
         </div>
@@ -396,7 +402,7 @@ function CreateSection({ templates, onCreated, flash, goList }: any) {
                 <button
                   type="button"
                   key={tpl.id}
-                  onClick={() => { setSelected(tpl); setValues({}); }}
+                  onClick={() => { setSelected(tpl); setValues({}); setExcluded([]); }}
                   className={`flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left transition ${on ? "border-brand bg-brand/5 ring-1 ring-brand/30" : "border-slate-200 hover:border-brand hover:bg-slate-50"}`}
                 >
                   <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${on ? "bg-brand text-white" : "bg-slate-100 text-slate-500"}`}><IconFile width={18} height={18} /></span>
@@ -415,7 +421,7 @@ function CreateSection({ templates, onCreated, flash, goList }: any) {
               {ownerVars.length > 0 && <p className="kicker">{t("owner.fieldsYouFill")}</p>}
               {ownerVars.map((v: any) => (
                 <div key={v.key}>
-                  <label className="label">{v.label}</label>
+                  <label className="label">{STD_FIELD_KEYS[v.key] ? t(STD_FIELD_KEYS[v.key]) : v.label}</label>
                   {v.type === "date" ? (
                     <DateInput value={values[v.key] || ""} onChange={(iso) => setValues({ ...values, [v.key]: iso })} />
                   ) : (
@@ -429,6 +435,31 @@ function CreateSection({ templates, onCreated, flash, goList }: any) {
                 </div>
               ))}
               {ownerVars.length === 0 && <p className="text-sm text-slate-400">{t("owner.noOwnerFields")}</p>}
+
+              {/* Optional sections — owner chooses whether to include each */}
+              {optSections.length > 0 && (
+                <>
+                  <div className="divider my-2" />
+                  <p className="kicker">{t("owner.optionalSections")}</p>
+                  {optSections.map((s: any) => {
+                    const on = !excluded.includes(s.key);
+                    return (
+                      <div key={s.key} className="flex items-center justify-between gap-3 rounded-xl bg-amber-50/60 px-3 py-2.5">
+                        <span className="text-sm font-medium text-slate-700">◈ {s.label}</span>
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={on}
+                          onClick={() => setExcluded((ex) => on ? [...ex, s.key] : ex.filter((k) => k !== s.key))}
+                          className={`relative h-6 w-11 shrink-0 rounded-full transition ${on ? "bg-brand" : "bg-slate-300"}`}
+                        >
+                          <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${on ? "left-[22px]" : "left-0.5"}`} />
+                        </button>
+                      </div>
+                    );
+                  })}
+                </>
+              )}
               <div className="divider my-2" />
               <p className="kicker">{t("owner.clientOptional")}</p>
               <div className="grid grid-cols-2 gap-3">

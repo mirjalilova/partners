@@ -146,6 +146,7 @@ class ContractCreate(BaseModel):
     client_phone: str | None = None
     access_code: str | None = None  # code the owner shares with the client to open the link
     client_signature_required: bool = True  # owner toggles before sending; default required
+    excluded_sections: list[str] = []  # optional template sections the owner turned off
 
 
 class ContractOut(BaseModel):

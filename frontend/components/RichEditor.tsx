@@ -13,6 +13,10 @@ export type RichEditorHandle = {
   insertSignOwner: () => void;
   /** Insert the partner-logo placeholder where the cursor is */
   insertLogoBlock: () => void;
+  /** Wrap the current selection in an optional section (owner can toggle it on/off) */
+  markOptional: (key: string, label: string) => void;
+  /** True if some text is currently selected inside the editor */
+  hasSelection: () => boolean;
   /** HTML text — variable chips are converted to {{key}} */
   getHTML: () => string;
   /** Variable keys currently used in the text */
@@ -240,6 +244,36 @@ const RichEditor = forwardRef<RichEditorHandle, { placeholder?: string; onChange
     insertLogoBlock() {
       insertChip("cf-logoblock", "logo", "🖼️ LOGO");
     },
+    markOptional(key, label) {
+      const el = editorRef.current;
+      if (!el) return;
+      el.focus();
+      const sel = window.getSelection();
+      if (sel && savedRange.current) { sel.removeAllRanges(); sel.addRange(savedRange.current); }
+      if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return; // a selection is required
+      const range = sel.getRangeAt(0);
+      const frag = range.extractContents();
+      const wrap = document.createElement("div");
+      wrap.className = "cf-optblock";
+      wrap.setAttribute("data-key", key);
+      wrap.setAttribute("data-label", label);
+      const head = document.createElement("div");
+      head.className = "cf-optblock-head";
+      head.setAttribute("contenteditable", "false");
+      head.textContent = `◈ ${label}`;
+      wrap.appendChild(head);
+      wrap.appendChild(frag);
+      range.insertNode(wrap);
+      saveSelection();
+      onChange?.();
+    },
+    hasSelection() {
+      const r = savedRange.current;
+      if (r && !r.collapsed && editorRef.current?.contains(r.commonAncestorContainer)) return true;
+      const sel = window.getSelection();
+      return !!(sel && sel.rangeCount && !sel.isCollapsed &&
+        editorRef.current?.contains(sel.getRangeAt(0).commonAncestorContainer));
+    },
     getHTML() {
       const clone = editorRef.current!.cloneNode(true) as HTMLElement;
       // Convert variable chips back to {{key}} — KEEP all user formatting (bold, align, color...)
@@ -251,18 +285,51 @@ const RichEditor = forwardRef<RichEditorHandle, { placeholder?: string; onChange
       clone.querySelectorAll(".cf-sigblock").forEach((node) => {
         node.replaceWith(document.createTextNode("[[CF_SIGNATURES]]"));
       });
-      // Resizable signature zones -> marker carrying the author's chosen size (px)
+      // Resizable signature zones -> size marker. Also make their placement reliable:
+      // honour the justify buttons OR manual space-padding by setting a REAL text-align on
+      // the line and removing the padding — otherwise the wide block wraps to the left in the PDF.
       clone.querySelectorAll(".cf-sign-zone-edit").forEach((node) => {
         const zel = node as HTMLElement;
         const b = zel.getAttribute("data-block");
         const w = Math.round(parseFloat(zel.style.width) || 320);
         const h = Math.round(parseFloat(zel.style.height) || 118);
         const tag = b === "sign-owner" ? "CF_SIGN_OWNER" : "CF_SIGN_CLIENT";
+        const block = (zel.closest("div,p,li,td,h1,h2,h3,blockquote") as HTMLElement | null) || zel.parentElement;
+        // 1) explicit alignment from any ancestor (justify buttons / align attr / <center>)
+        let align = "";
+        for (let n: HTMLElement | null = zel; n; n = n.parentElement) {
+          const ta = (n.style?.textAlign || n.getAttribute?.("align") || "").toLowerCase();
+          if (ta === "right" || ta === "center" || ta === "left") { align = ta; break; }
+          if (n.tagName === "CENTER") { align = "center"; break; }
+          if (n === clone) break;
+        }
+        // 2) otherwise infer from manual leading whitespace padding before the zone
+        if (!align && block && block !== clone && /^[\s ]{6,}/.test(block.textContent || "")) align = "right";
+        // Apply it as a real alignment on the line, and strip the manual padding so it doesn't wrap.
+        if ((align === "right" || align === "center") && block && block !== clone) {
+          block.style.textAlign = align;
+          let n: ChildNode | null = block.firstChild;
+          while (n && n.nodeType === 3 && !(n.textContent || "").replace(/[\s ]/g, "")) {
+            const next = n.nextSibling; n.remove(); n = next; // drop whitespace-only leading nodes
+          }
+          if (n && n.nodeType === 3) n.textContent = (n.textContent || "").replace(/^[\s ]+/, "");
+        }
         node.replaceWith(document.createTextNode(`[[${tag}:${w}x${h}]]`));
       });
       // Convert the logo-block chip back to its marker
       clone.querySelectorAll(".cf-logoblock").forEach((node) => {
         node.replaceWith(document.createTextNode("[[CF_LOGO]]"));
+      });
+      // Optional sections -> HTML comment markers wrapping the inner content
+      clone.querySelectorAll(".cf-optblock").forEach((node) => {
+        const key = node.getAttribute("data-key") || "opt";
+        const label = node.getAttribute("data-label") || "";
+        node.querySelector(".cf-optblock-head")?.remove();
+        const frag = document.createDocumentFragment();
+        frag.appendChild(document.createComment(`CFOPT:${key}:${label}`));
+        while (node.firstChild) frag.appendChild(node.firstChild);
+        frag.appendChild(document.createComment(`/CFOPT:${key}`));
+        node.replaceWith(frag);
       });
       return clone.innerHTML;
     },
@@ -279,6 +346,8 @@ const RichEditor = forwardRef<RichEditorHandle, { placeholder?: string; onChange
     },
     loadContent(html, labels = {}) {
       const withChips = html
+        .replace(/<!--CFOPT:([A-Za-z0-9_]+):([^>]*?)-->([\s\S]*?)<!--\/CFOPT:\1-->/g, (_m, key, label, inner) =>
+          `<div class="cf-optblock" data-key="${key}" data-label="${label}"><div class="cf-optblock-head" contenteditable="false">◈ ${label}</div>${inner}</div>`)
         .replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (_m, key) => {
           const label = labels[key] || key;
           return `<span class="cf-var" contenteditable="false" data-key="${key}">${label}</span>`;

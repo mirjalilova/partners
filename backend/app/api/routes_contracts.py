@@ -46,6 +46,7 @@ def create_contract(
         client_phone=body.client_phone,
         access_code=(body.access_code or "").strip() or None,
         client_signature_required=body.client_signature_required,
+        excluded_sections=body.excluded_sections or [],
         link_token=secrets.token_urlsafe(24),
         verification_token=secrets.token_urlsafe(16),
         verification_code=f"{secrets.randbelow(10000):04d}",
@@ -152,8 +153,11 @@ def confirm_contract(
 
     template = db.get(Template, contract.template_id)
     if template.content:
-        # Main method — manually created HTML template (with QR + signatures + logo)
-        pdf_path = render_html_contract_pdf(template.content, context, signatures, verification, logo=seal.logo_image if seal else None)
+        # Main method — manually created HTML template (with QR + signatures + logo).
+        # Drop the optional sections the owner turned off for this contract.
+        from app.services.pdf import apply_optional
+        content = apply_optional(template.content, contract.excluded_sections)
+        pdf_path = render_html_contract_pdf(content, context, signatures, verification, logo=seal.logo_image if seal else None)
     else:
         # Legacy method — .docx file
         pdf_path = render_contract_pdf(template.docx_file_path, context)

@@ -90,6 +90,20 @@ export default function TemplateBuilder({ businesses, lockedBusinessId, editTemp
     setTimeout(refreshEditor, 0);
   }
 
+  function markOptional() {
+    // Optional applies to a whole clause, so the admin must first SELECT the text
+    // (e.g. the entire Penya paragraph, including its {{penalty}} field).
+    if (!editor.current?.hasSelection()) {
+      flash(t("owner.optionalNeedSelection"), "error");
+      return;
+    }
+    const label = window.prompt(t("owner.optionalPrompt"));
+    if (!label || !label.trim()) return;
+    const key = label.trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "band";
+    editor.current?.markOptional(key, label.trim());
+    setTimeout(refreshEditor, 0);
+  }
+
   async function onImport(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = "";
@@ -282,6 +296,14 @@ export default function TemplateBuilder({ businesses, lockedBusinessId, editTemp
             🖼️ {t("owner.logoBlock")}
           </button>
           <p className="hint">{t("owner.logoBlockHint")}</p>
+          <button
+            type="button"
+            onClick={markOptional}
+            className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-2 text-sm font-semibold text-amber-700 transition hover:bg-amber-100"
+          >
+            ◈ {t("owner.optionalBlock")}
+          </button>
+          <p className="hint">{t("owner.optionalBlockHint")}</p>
         </div>
 
         <form onSubmit={addCustom} className="card p-4">

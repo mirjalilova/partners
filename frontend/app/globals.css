@@ -91,6 +91,13 @@
   .cf-logoblock {
     @apply my-1 inline-flex select-none items-center rounded-md bg-violet-100 px-2 py-1 align-baseline text-[12px] font-bold uppercase tracking-wide text-violet-700 ring-1 ring-violet-300;
   }
+  /* Optional section — admin marks it; owner toggles it on/off when creating a contract */
+  .cf-optblock {
+    @apply my-2 rounded-lg border border-dashed border-amber-300 bg-amber-50/40 px-3 pb-2 pt-1;
+  }
+  .cf-optblock-head {
+    @apply mb-1 select-none text-[11px] font-bold uppercase tracking-wide text-amber-600;
+  }
   /* Resizable signature zone — drag the bottom-right corner to set the area */
   .cf-sign-zone-edit {
     @apply my-1 mr-2 inline-block select-none overflow-hidden rounded-md border-2 border-dashed border-brand/50 bg-brand/5 p-2 align-top text-[11px] font-bold uppercase tracking-wide text-brand;
