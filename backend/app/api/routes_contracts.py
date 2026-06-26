@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, require_owner
 from app.core.config import settings
+from app.core.phones import normalize_phone
 from app.db.session import get_db
 from app.models.enums import ContractStatus, SignerRole, UserRole
 from app.models.models import BusinessSeal, Contract, Signature, Template, User
@@ -44,6 +45,7 @@ def create_contract(
         variable_values=body.variable_values,
         client_name=body.client_name,
         client_phone=body.client_phone,
+        client_phone_norm=normalize_phone(body.client_phone),
         access_code=(body.access_code or "").strip() or None,
         client_signature_required=body.client_signature_required,
         excluded_sections=body.excluded_sections or [],

@@ -81,6 +81,11 @@ export default function SignPage({ params }: { params: { token: string } }) {
       .catch((e) => setLoadErr(t(e.message)));
   }, [token]);
 
+  const [botUsername, setBotUsername] = useState("");
+  useEffect(() => {
+    api(`/public/config`, { auth: false }).then((c) => setBotUsername(c.bot_username || "")).catch(() => {});
+  }, []);
+
   async function checkAccess() {
     setErr(""); setBusy(true);
     try {
@@ -175,6 +180,17 @@ export default function SignPage({ params }: { params: { token: string } }) {
           <p className="mx-auto mt-2 max-w-sm text-sm text-slate-500">
             {t("client.donePartnerConfirm")}
           </p>
+          {botUsername && (
+            <a
+              href={`https://t.me/${botUsername}`}
+              target="_blank"
+              rel="noreferrer"
+              className="btn-primary mx-auto mt-5 inline-flex"
+            >
+              {t("client.botCta")}
+            </a>
+          )}
+          {botUsername && <p className="hint mt-2">{t("client.botHint")}</p>}
         </div>
       )}
 

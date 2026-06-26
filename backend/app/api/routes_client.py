@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.crypto import encrypt_dict
+from app.core.phones import normalize_phone
 from app.db.session import get_db
 from app.models.enums import ContractStatus, SignerRole
 from app.models.models import Contract, Signature, Template
@@ -134,6 +135,7 @@ def submit_and_sign(
     # Confidential data is stored encrypted
     contract.client_name = body.client_name
     contract.client_phone = body.client_phone
+    contract.client_phone_norm = normalize_phone(body.client_phone)
     contract.client_data_encrypted = encrypt_dict(body.client_values)
 
     db.add(

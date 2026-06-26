@@ -101,6 +101,8 @@ class Contract(Base, TimestampMixin):
 
     client_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
     client_phone: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    # Last 9 digits of client_phone — non-unique index for the Telegram bot lookup
+    client_phone_norm: Mapped[str | None] = mapped_column(String(9), index=True, nullable=True)
     # Confidential data entered by the client (passport, etc.) — encrypted text
     client_data_encrypted: Mapped[str | None] = mapped_column(Text, nullable=True)
 

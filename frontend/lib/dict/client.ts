@@ -71,6 +71,8 @@ export const dictClient: DictFragment = {
   // app/sign/[token]/page.tsx — done step
   "client.signatureAccepted": { uz: "Imzoingiz qabul qilindi", en: "Your signature has been accepted", ru: "Ваша подпись принята" },
   "client.donePartnerConfirm": { uz: "Endi hamkor shartnomani tasdiqlaydi. Yakuniy PDF tayyor bo'lgach sizga yuboriladi.", en: "The partner will now confirm the contract. The final PDF will be sent to you once it is ready.", ru: "Теперь партнёр подтвердит договор. Итоговый PDF будет отправлен вам, как только будет готов." },
+  "client.botCta": { uz: "📲 Telegramda kuzating", en: "📲 Track in Telegram", ru: "📲 Следить в Telegram" },
+  "client.botHint": { uz: "Botda raqamingizni tasdiqlab, shartnomangizni va PDF'ni olishingiz mumkin.", en: "In the bot, confirm your number to get your contract and the PDF.", ru: "В боте подтвердите номер, чтобы получить договор и PDF." },
 
   // app/sign/[token]/page.tsx — errors
   "client.errNamePhoneRequired": { uz: "Ism va telefon majburiy", en: "Name and phone are required", ru: "Имя и телефон обязательны" },

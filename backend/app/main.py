@@ -87,6 +87,10 @@ def _migrate() -> None:
         "ALTER TABLE contracts ADD COLUMN IF NOT EXISTS access_code VARCHAR(32)",
         "ALTER TABLE contracts ADD COLUMN IF NOT EXISTS client_signature_required BOOLEAN DEFAULT TRUE NOT NULL",
         "ALTER TABLE contracts ADD COLUMN IF NOT EXISTS excluded_sections JSONB DEFAULT '[]'::jsonb NOT NULL",
+        "ALTER TABLE contracts ADD COLUMN IF NOT EXISTS client_phone_norm VARCHAR(9)",
+        "CREATE INDEX IF NOT EXISTS ix_contracts_client_phone_norm ON contracts (client_phone_norm)",
+        "UPDATE contracts SET client_phone_norm = RIGHT(REGEXP_REPLACE(client_phone, '\\D', '', 'g'), 9) "
+        "WHERE client_phone IS NOT NULL AND client_phone <> '' AND client_phone_norm IS NULL",
         "ALTER TABLE businesses ADD COLUMN IF NOT EXISTS status VARCHAR(20) DEFAULT 'active' NOT NULL",
         "ALTER TABLE business_seals ADD COLUMN IF NOT EXISTS logo_image TEXT",
         "ALTER TABLE tiers ADD COLUMN IF NOT EXISTS name_ru VARCHAR(120)",

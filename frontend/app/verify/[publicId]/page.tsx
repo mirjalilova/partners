@@ -56,6 +56,10 @@ function ValidCard({ res, publicId }: any) {
   const ready = vcode.trim().length > 0;
   const auditHref = `/verify/${publicId}/audit?code=${encodeURIComponent(vcode.trim())}`;
   const date = fmtDate(res.approved_at);
+  const [botUsername, setBotUsername] = useState("");
+  useEffect(() => {
+    api(`/public/config`, { auth: false }).then((c) => setBotUsername(c.bot_username || "")).catch(() => {});
+  }, []);
 
   // Fetch the PDF so a wrong code shows a friendly message instead of raw API JSON.
   async function openPdf() {
@@ -107,6 +111,11 @@ function ValidCard({ res, publicId }: any) {
           <button onClick={openPdf} disabled={!ready || loading} className={`btn-primary flex-1 ${ready ? "" : "opacity-50"}`}><IconExternal width={16} height={16} /> {loading ? "..." : t("client.viewPdf")}</button>
           <Link href={ready ? auditHref : "#"} onClick={() => setVcErr("")} className={`btn-outline flex-1 ${ready ? "" : "pointer-events-none opacity-50"}`}>{t("client.auditReport")}</Link>
         </div>
+        {botUsername && (
+          <a href={`https://t.me/${botUsername}?start=${publicId}`} target="_blank" rel="noreferrer" className="btn-outline w-full justify-center">
+            {t("verify.botCta")}
+          </a>
+        )}
       </div>
     </div>
   );

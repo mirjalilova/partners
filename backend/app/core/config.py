@@ -34,6 +34,10 @@ class Settings(BaseSettings):
     # QR verification page (URL inside the QR). In prod: verify.contractapp.uz
     verify_base_url: str = "http://localhost:3000/verify"
 
+    # Telegram bot (BotFather). Empty -> bot disabled.
+    telegram_bot_token: str = ""
+    telegram_bot_username: str = ""
+
 
 @lru_cache
 def get_settings() -> Settings:

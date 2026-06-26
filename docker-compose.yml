@@ -24,6 +24,8 @@ services:
       DATABASE_URL: postgresql+psycopg2://postgres:postgres@db:5432/contract_flow
       FRONTEND_BASE_URL: http://localhost:3000
       STORAGE_DIR: /data/storage
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME:-}
     ports:
       - "8000:8000"
     volumes:
@@ -48,6 +50,22 @@ services:
     volumes:
       - ./frontend:/app
       - /app/node_modules
+
+  bot:
+    build: ./backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg2://postgres:postgres@db:5432/contract_flow
+      STORAGE_DIR: /data/storage
+      FRONTEND_BASE_URL: http://localhost:3000
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME:-}
+    volumes:
+      - ./backend:/app
+      - storage:/data/storage
+    command: python -m app.bot
 
 volumes:
   pgdata:

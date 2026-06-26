@@ -1,6 +1,7 @@
 import type { DictFragment } from "./types";
 
 export const dictMisc: DictFragment = {
+  "verify.botCta": { uz: "📲 Telegram bot orqali olish", en: "📲 Get it via Telegram bot", ru: "📲 Получить через Telegram-бот" },
   // Landing — hero subtext
   "misc.heroNote": {
     uz: "3 daqiqadan kam vaqtda — qog'ozsiz, kelishmovchiliksiz.",
