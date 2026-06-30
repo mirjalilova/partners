@@ -80,7 +80,7 @@ export const dictClient: DictFragment = {
   "client.errSignatureRequired": { uz: "Iltimos, imzo qo'ying", en: "Please provide your signature", ru: "Пожалуйста, поставьте подпись" },
 
   // app/sign/[token]/page.tsx — shell footer
-  "client.footerProtected": { uz: "Contract Flow orqali himoyalangan · ma'lumotlaringiz shifrlanadi", en: "Protected by Contract Flow · your data is encrypted", ru: "Защищено Contract Flow · ваши данные шифруются" },
+  "client.footerProtected": { uz: "Partners orqali himoyalangan · ma'lumotlaringiz shifrlanadi", en: "Protected by Partners · your data is encrypted", ru: "Защищено Partners · ваши данные шифруются" },
   "client.secure": { uz: "Xavfsiz", en: "Secure", ru: "Безопасно" },
 
   // app/verify/[publicId]/page.tsx

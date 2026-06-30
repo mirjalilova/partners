@@ -74,7 +74,7 @@ export default function Landing() {
               <IconScale width={14} height={14} /> {t("landing.badge")}
             </span>
             <h1 className="text-4xl font-extrabold leading-tight text-brand-900 sm:text-5xl">
-              {t("landing.heroA")} <span className="text-accent">{t("landing.heroB")}</span>
+              {t("landing.heroA")} <span className="text-brand-900 underline decoration-brand-300 decoration-4 underline-offset-4">{t("landing.heroB")}</span>
             </h1>
             <p className="mt-5 max-w-xl text-lg text-slate-600">{t("landing.heroText")}</p>
             <div className="mt-8 flex flex-wrap gap-3">
@@ -110,7 +110,7 @@ export default function Landing() {
                 </div>
               </div>
               <div className="divide-y divide-slate-100 px-5">
-                <MockRow icon={<IconBuilding width={16} height={16} />} label={t("client.company")} value="ContractFlow" />
+                <MockRow icon={<IconBuilding width={16} height={16} />} label={t("client.company")} value="Partners" />
                 <MockRow icon={<IconQr width={16} height={16} />} label="Contract ID" value={<span className="font-mono">ZM-2406-2-5</span>} />
                 <MockRow icon={<IconShield width={16} height={16} />} label={t("client.statusLabel")} value={<span className="badge bg-emerald-50 text-emerald-700">ACTIVE</span>} />
                 <MockRow icon={<IconSignature width={16} height={16} />} label={t("client.clientSignature")} value={t("client.present")} />

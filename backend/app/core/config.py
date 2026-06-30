@@ -7,7 +7,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     # App
-    project_name: str = "Contract Flow"
+    project_name: str = "Partners"
     api_v1_prefix: str = "/api/v1"
     debug: bool = True
 

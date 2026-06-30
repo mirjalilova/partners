@@ -94,11 +94,27 @@ _HTML_HEAD = """<!DOCTYPE html>
   .cf-sc-line { border-top: 1px solid #333; }
   .cf-sc-name { font-size: 10.5pt; color: #1a1a1a; margin-top: 3pt; }
   .cf-sc-hint { font-size: 8.5pt; color: #888; margin-top: 1pt; }
-  .cf-verify-table { width: 100%; margin-top: 26pt; }
-  .cf-verify-table td { border: none; vertical-align: middle; padding: 0; }
-  .cf-cid { font-size: 13pt; font-weight: bold; }
-  .cf-code { font-size: 12pt; letter-spacing: 1px; }
-  .cf-note { font-size: 9.5pt; }
+  /* Gov-style authenticity panel (last page) — clean sans-serif, compact, refined */
+  .cf-vwrap { margin-top: 22pt; font-family: "Liberation Sans","Arial",sans-serif; }
+  .cf-vrule { border: none; border-top: 1px solid #e3e6ec; margin: 0 0 11pt; }
+  .cf-vtable { width: 100%; table-layout: fixed; }
+  .cf-vtable td { border: none; vertical-align: middle; padding: 0; }
+  .cf-vmain { width: 312pt; vertical-align: top; }
+  .cf-vtitle { font-family: "Liberation Sans","Arial",sans-serif; font-size: 11.5pt; font-weight: bold; color: #1d4ed8; margin-bottom: 4pt; }
+  .cf-vid { font-family: "Liberation Sans","Arial",sans-serif; font-size: 8pt; color: #94a0b3; margin-bottom: 6pt; letter-spacing: .2pt; }
+  .cf-vbody { font-family: "Liberation Sans","Arial",sans-serif; font-size: 8.2pt; color: #5b6573; line-height: 1.55; padding-right: 16pt; }
+  .cf-vcode-cell { width: 74pt; padding-right: 9pt; }
+  .cf-vcode-box { background-color: #eef4ff !important; border: 1px solid #d7e3ff; border-radius: 7pt; padding: 6pt 3pt; text-align: center; }
+  .cf-vcode-num { font-family: "Liberation Sans","Arial",sans-serif; font-size: 15pt; font-weight: bold; color: #1d4ed8; letter-spacing: 1pt; white-space: nowrap; }
+  .cf-vcode-label { font-family: "Liberation Sans","Arial",sans-serif; font-size: 6.8pt; color: #97a3b6; margin-top: 1pt; }
+  .cf-vqr-cell { width: 74pt; text-align: right; }
+  .cf-vqr-cell img { width: 70pt; height: 70pt; }
+  .cf-vfoot { width: 100%; margin-top: 11pt; }
+  .cf-vfoot td { border: none; border-top: 1px solid #eef1f5; padding-top: 7pt; vertical-align: middle; }
+  .cf-vfoot-r { text-align: right; }
+  /* explicit font on the text itself — LibreOffice table cells don't inherit the div's font */
+  .cf-vnote { font-family: "Liberation Sans","Arial",sans-serif; font-size: 7.8pt; color: #94a0b3; }
+  .cf-vurl { font-family: "Liberation Sans","Arial",sans-serif; font-size: 7.8pt; font-weight: bold; color: #1d4ed8; }
 </style></head>
 <body>"""
 _HTML_TAIL = "</body></html>"
@@ -220,19 +236,32 @@ def render_filled_html(content_html: str, context: dict, logo: str | None = None
 
 
 def _verification_block(v: dict) -> str:
-    """Last-page authenticity mark — bigger QR + the verification note."""
+    """Last-page authenticity panel (gov-style): title + note on the left, the document
+    code in a bordered badge, the QR on the right, and an official-sources footer."""
     return (
-        '<hr style="margin-top:22pt"/>'
-        '<table class="cf-verify-table"><tr>'
-        f'<td style="width:130px">{_safe_img(v["qr"], "QR", 120)}</td>'
-        '<td style="padding-left:14pt">'
-        f'<div class="cf-cid">Contract ID: {html.escape(v["public_id"])}</div>'
-        f'<div class="cf-code">Tasdiqlash kodi: {html.escape(v["code"])}</div>'
-        '<div class="cf-note">Ushbu hujjat Contract App tizimida elektron shaklda yaratilgan va '
-        'tasdiqlangan. Hujjat haqiqiyligini QR-kodni skaner qilish yoki tasdiqlash kodini kiritish '
-        'orqali tekshirishingiz mumkin.</div>'
-        f'<div class="cf-note"><b>{html.escape(v["url"])}</b></div>'
-        "</td></tr></table>"
+        '<div class="cf-vwrap">'
+        '<hr class="cf-vrule"/>'
+        '<table class="cf-vtable"><tr>'
+        '<td class="cf-vmain">'
+        '<div class="cf-vtitle">Hujjatni tekshirish</div>'
+        f'<div class="cf-vid">Hujjat ID: {html.escape(v["public_id"])}</div>'
+        '<div class="cf-vbody">Mazkur hujjat elektron shaklda yaratilgan va raqamli imzo bilan '
+        'tasdiqlangan. Hujjat haqiqiyligini quyidagi havola yoki QR-kod orqali tekshirishingiz mumkin. '
+        'Buning uchun QR-kodni skaner qiling yoki hujjat kodini kiriting.</div>'
+        '</td>'
+        '<td class="cf-vcode-cell">'
+        '<div class="cf-vcode-box">'
+        f'<div class="cf-vcode-num">{html.escape(v["code"])}</div>'
+        '<div class="cf-vcode-label">Hujjat kodi</div>'
+        '</div>'
+        '</td>'
+        f'<td class="cf-vqr-cell">{_safe_img(v["qr"], "QR", 90)}</td>'
+        '</tr></table>'
+        '<table class="cf-vfoot"><tr>'
+        '<td><span class="cf-vnote">Diqqat: hujjat haqiqiyligini faqat rasmiy manbalar orqali tekshiring.</span></td>'
+        f'<td class="cf-vfoot-r"><span class="cf-vurl">{html.escape(v["url"])}</span></td>'
+        '</tr></table>'
+        '</div>'
     )
 
 
@@ -269,7 +298,7 @@ def _add_page_footers(pdf_bytes: bytes, qr_data_url: str, public_id: str, code: 
                 c.drawRightString(w - margin - qsz - 5, margin + qsz / 2 - 2, f"{public_id} | Kod: {code}")
             c.setFont("Helvetica", 8)
             c.setFillGray(0.45)
-            c.drawCentredString(w / 2, margin / 2 + 3, str(i + 1))
+            c.drawCentredString(w / 2, margin + 8, str(i + 1))
             c.save()
             buf.seek(0)
             page.merge_page(PdfReader(buf).pages[0])

@@ -276,10 +276,10 @@ function ContractsList({ contracts, onChange, flash }: any) {
           )}
 
           {c.status === "client_signed" && (
-            <div className="mt-4 rounded-xl bg-violet-50/60 p-3">
+            <div className="mt-4 rounded-xl bg-slate-50/60 p-3">
               {confirmId === c.id ? (
                 <div>
-                  <p className="mb-2 text-sm text-violet-700">{t("owner.confirmPasswordPrompt")}</p>
+                  <p className="mb-2 text-sm text-slate-700">{t("owner.confirmPasswordPrompt")}</p>
                   <form onSubmit={(e) => { e.preventDefault(); confirm(c.id); }} className="flex flex-wrap items-center gap-2">
                     <input type="password" className="input max-w-[220px]" placeholder={t("owner.passwordPlaceholder")} value={pwd} onChange={(e) => setPwd(e.target.value)} autoFocus />
                     <button className="btn-primary" disabled={busy}>{busy ? "..." : t("owner.confirm")}</button>
@@ -288,7 +288,7 @@ function ContractsList({ contracts, onChange, flash }: any) {
                 </div>
               ) : (
                 <div className="flex items-center justify-between gap-3">
-                  <p className="text-sm text-violet-700">{t("owner.clientSignedReview")}</p>
+                  <p className="text-sm text-slate-700">{t("owner.clientSignedReview")}</p>
                   <button onClick={() => { setConfirmId(c.id); setPwd(""); }} className="btn-accent"><IconCheckCircle width={16} height={16} /> {t("owner.confirm")}</button>
                 </div>
               )}
@@ -373,8 +373,8 @@ function CreateSection({ templates, onCreated, flash, goList }: any) {
             <a href={link} target="_blank" rel="noreferrer" className="btn-outline shrink-0 px-3 py-1.5"><IconLink width={15} height={15} /> {t("owner.open")}</a>
           </div>
           {accessCode && (
-            <div className="mt-3 flex items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3">
-              <span className="text-sm text-amber-800">{t("owner.codeReminder")}: <b className="font-mono">{accessCode}</b></span>
+            <div className="mt-3 flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
+              <span className="text-sm text-slate-800">{t("owner.codeReminder")}: <b className="font-mono">{accessCode}</b></span>
               <button onClick={() => copyText(accessCode).then((ok) => flash(ok ? t("owner.linkCopied") : t("owner.copyFailedManual")))} className="btn-outline shrink-0 px-2.5 py-1 text-xs"><IconCopy width={13} height={13} /></button>
             </div>
           )}
@@ -444,7 +444,7 @@ function CreateSection({ templates, onCreated, flash, goList }: any) {
                   {optSections.map((s: any) => {
                     const on = !excluded.includes(s.key);
                     return (
-                      <div key={s.key} className="flex items-center justify-between gap-3 rounded-xl bg-amber-50/60 px-3 py-2.5">
+                      <div key={s.key} className="flex items-center justify-between gap-3 rounded-xl bg-slate-50/60 px-3 py-2.5">
                         <span className="text-sm font-medium text-slate-700">◈ {s.label}</span>
                         <button
                           type="button"

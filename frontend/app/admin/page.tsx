@@ -571,7 +571,7 @@ function PartnersSection({ businesses, templates, contracts, onChange, flash }: 
                     {pageItems.map((b: any, i: number) => {
                       const num = safePage * PAGE_SIZE + i + 1;
                       const st = b.status || "active";
-                      const stCls = st === "active" ? "bg-emerald-50 text-emerald-700" : st === "suspended" ? "bg-amber-100 text-amber-800" : "bg-red-50 text-red-700";
+                      const stCls = st === "active" ? "bg-emerald-50 text-emerald-700" : st === "suspended" ? "bg-slate-100 text-slate-800" : "bg-red-50 text-red-700";
                       return (
                         <button key={b.id} onClick={() => openPartner(b.id)} className="flex w-full items-center gap-3 px-5 py-3.5 text-left transition hover:bg-slate-50">
                           <span className="w-6 shrink-0 text-center text-sm font-bold text-slate-300">{num}</span>
@@ -662,11 +662,11 @@ function PartnersSection({ businesses, templates, contracts, onChange, flash }: 
               <h1 className="text-xl font-bold text-brand-900">{partner?.name}</h1>
               <div className="mt-1 flex flex-wrap gap-2">
                 <span className="badge bg-brand/10 text-brand">ID #{selectedId}</span>
-                <span className="badge bg-violet-50 text-violet-700">{pTemplates.length} {t("admin.unit.templates")}</span>
-                <span className="badge bg-amber-50 text-amber-700">{pContracts.length} {t("admin.unit.contracts")}</span>
+                <span className="badge bg-slate-50 text-slate-700">{pTemplates.length} {t("admin.unit.templates")}</span>
+                <span className="badge bg-slate-50 text-slate-700">{pContracts.length} {t("admin.unit.contracts")}</span>
                 {(() => {
                   const st = detail?.status || partner?.status || "active";
-                  const cls = st === "active" ? "bg-emerald-50 text-emerald-700" : st === "suspended" ? "bg-amber-100 text-amber-800" : "bg-red-50 text-red-700";
+                  const cls = st === "active" ? "bg-emerald-50 text-emerald-700" : st === "suspended" ? "bg-slate-100 text-slate-800" : "bg-red-50 text-red-700";
                   return <span className={`badge ${cls}`}>{t(`admin.status.${st}`)}</span>;
                 })()}
               </div>
@@ -685,7 +685,7 @@ function PartnersSection({ businesses, templates, contracts, onChange, flash }: 
             <div className="flex flex-wrap items-center gap-2">
               {(["active", "suspended", "blocked"] as const).map((st) => {
                 const on = (detail.status || "active") === st;
-                const tone = st === "active" ? "border-emerald-300 bg-emerald-50 text-emerald-700" : st === "suspended" ? "border-amber-300 bg-amber-50 text-amber-800" : "border-red-300 bg-red-50 text-red-700";
+                const tone = st === "active" ? "border-emerald-300 bg-emerald-50 text-emerald-700" : st === "suspended" ? "border-slate-300 bg-slate-50 text-slate-800" : "border-red-300 bg-red-50 text-red-700";
                 return (
                   <button
                     key={st}
@@ -747,14 +747,14 @@ function PartnersSection({ businesses, templates, contracts, onChange, flash }: 
               {pTemplates.map((tpl: any) => (
                 <button key={tpl.id} onClick={() => setPreview(tpl)} className="card text-left transition hover:shadow-lift">
                   <div className="flex items-start justify-between">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-50 text-violet-600"><IconFile width={20} height={20} /></span>
+                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-50 text-slate-600"><IconFile width={20} height={20} /></span>
                     {tpl.category && <span className="badge bg-slate-100 text-slate-500">{tpl.category}</span>}
                   </div>
                   <h3 className="mt-3 font-semibold text-brand-900">{tpl.title}</h3>
                   <div className="mt-3 flex flex-wrap gap-1.5">
                     {(tpl.variables || []).length === 0 && <span className="text-xs text-slate-400">{t("admin.templates.noVars")}</span>}
                     {tpl.variables.map((v: any) => (
-                      <span key={v.key} className={`badge ${v.filled_by === "client" ? "bg-amber-50 text-amber-700" : "bg-brand/10 text-brand"}`}>{v.key}</span>
+                      <span key={v.key} className={`badge ${v.filled_by === "client" ? "bg-slate-50 text-slate-700" : "bg-brand/10 text-brand"}`}>{v.key}</span>
                     ))}
                   </div>
                   <span className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-brand">{t("admin.templates.open")}</span>
@@ -777,7 +777,7 @@ function PartnersSection({ businesses, templates, contracts, onChange, flash }: 
           <div className="mb-3 flex flex-wrap gap-1.5">
             {preview.category && <span className="badge bg-slate-100 text-slate-500">{preview.category}</span>}
             {(preview.variables || []).map((v: any) => (
-              <span key={v.key} className={`badge ${v.filled_by === "client" ? "bg-amber-50 text-amber-700" : "bg-brand/10 text-brand"}`}>
+              <span key={v.key} className={`badge ${v.filled_by === "client" ? "bg-slate-50 text-slate-700" : "bg-brand/10 text-brand"}`}>
                 {v.key} · {v.filled_by === "client" ? t("admin.role.client") : t("admin.role.owner")}
               </span>
             ))}

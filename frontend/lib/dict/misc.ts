@@ -88,9 +88,9 @@ export const dictMisc: DictFragment = {
 
   // Landing — footer
   "misc.footer.copyright": {
-    uz: "© 2026 Contract Flow — MVP",
-    en: "© 2026 Contract Flow — MVP",
-    ru: "© 2026 Contract Flow — MVP",
+    uz: "© 2026 Partners — MVP",
+    en: "© 2026 Partners — MVP",
+    ru: "© 2026 Partners — MVP",
   },
 
   // Profile

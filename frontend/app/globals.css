@@ -89,14 +89,14 @@
     @apply my-1 inline-flex select-none items-center rounded-md bg-brand/10 px-2 py-1 align-baseline text-[12px] font-bold uppercase tracking-wide text-brand ring-1 ring-brand/30;
   }
   .cf-logoblock {
-    @apply my-1 inline-flex select-none items-center rounded-md bg-violet-100 px-2 py-1 align-baseline text-[12px] font-bold uppercase tracking-wide text-violet-700 ring-1 ring-violet-300;
+    @apply my-1 inline-flex select-none items-center rounded-md bg-slate-100 px-2 py-1 align-baseline text-[12px] font-bold uppercase tracking-wide text-slate-700 ring-1 ring-slate-300;
   }
   /* Optional section — admin marks it; owner toggles it on/off when creating a contract */
   .cf-optblock {
-    @apply my-2 rounded-lg border border-dashed border-amber-300 bg-amber-50/40 px-3 pb-2 pt-1;
+    @apply my-2 rounded-lg border border-dashed border-slate-300 bg-slate-50/40 px-3 pb-2 pt-1;
   }
   .cf-optblock-head {
-    @apply mb-1 select-none text-[11px] font-bold uppercase tracking-wide text-amber-600;
+    @apply mb-1 select-none text-[11px] font-bold uppercase tracking-wide text-slate-600;
   }
   /* Resizable signature zone — drag the bottom-right corner to set the area */
   .cf-sign-zone-edit {

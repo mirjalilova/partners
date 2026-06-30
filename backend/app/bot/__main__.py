@@ -18,7 +18,7 @@ async def main() -> None:
     bot = Bot(settings.telegram_bot_token)
     dp = Dispatcher()
     dp.include_router(router)
-    log.info("ContractFlow bot started (long-polling)…")
+    log.info("Partners bot started (long-polling)…")
     await dp.start_polling(bot)
 
 

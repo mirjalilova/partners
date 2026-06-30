@@ -134,8 +134,8 @@ export function StatCard({ label, value, Icon, tone = "brand", onClick }: { labe
   const tones: Record<string, string> = {
     brand: "bg-brand/10 text-brand",
     emerald: "bg-emerald-50 text-emerald-600",
-    amber: "bg-amber-50 text-amber-600",
-    violet: "bg-violet-50 text-violet-600",
+    amber: "bg-slate-50 text-slate-600",
+    violet: "bg-slate-50 text-slate-600",
   };
   const inner = (
     <>

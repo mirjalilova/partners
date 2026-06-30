@@ -291,7 +291,7 @@ export default function TemplateBuilder({ businesses, lockedBusinessId, editTemp
           <button
             type="button"
             onClick={insertLogo}
-            className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg border border-violet-300 bg-violet-50 px-2.5 py-2 text-sm font-semibold text-violet-700 transition hover:bg-violet-100"
+            className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
           >
             🖼️ {t("owner.logoBlock")}
           </button>
@@ -299,7 +299,7 @@ export default function TemplateBuilder({ businesses, lockedBusinessId, editTemp
           <button
             type="button"
             onClick={markOptional}
-            className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-2 text-sm font-semibold text-amber-700 transition hover:bg-amber-100"
+            className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
           >
             ◈ {t("owner.optionalBlock")}
           </button>
@@ -366,12 +366,12 @@ function FieldGroup({ title, Icon, fields, used, onInsert, fieldLabel }: any) {
               type="button"
               onClick={() => onInsert(f)}
               className={`flex w-full items-center justify-between rounded-lg border px-2.5 py-1.5 text-left text-sm transition ${
-                on ? "border-accent/50 bg-accent-soft" : "border-slate-200 hover:border-brand hover:bg-slate-50"
+                on ? "border-brand bg-brand-50" : "border-slate-200 hover:border-brand hover:bg-slate-50"
               }`}
             >
               <span className="flex items-center gap-2 text-slate-700">
                 {fieldLabel(f)}
-                {on && <span className="text-[10px] font-bold text-accent">{t("owner.addedMark")}</span>}
+                {on && <span className="text-[10px] font-bold text-brand-700">{t("owner.addedMark")}</span>}
               </span>
               <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[9px] font-bold tracking-wide text-slate-400">{t(TYPE_BADGE_KEY[f.type])}</span>
             </button>

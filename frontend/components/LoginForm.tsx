@@ -8,7 +8,7 @@ import Logo from "@/components/Logo";
 import { api, setAuth } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 
-import { IconArrowRight, IconCheckCircle, IconScale, IconShield, IconSignature } from "./icons";
+import { IconArrowRight, IconCheckCircle, IconShield, IconSignature } from "./icons";
 
 export default function LoginForm({
   titleKey,
@@ -54,7 +54,7 @@ export default function LoginForm({
       <div className="flex flex-col justify-center px-6 py-10 sm:px-12 lg:px-20">
         <div className="mx-auto w-full max-w-sm">
           <div className="flex items-center justify-between">
-            <Link href="/home"><Logo /></Link>
+            <Link href="/home"><Logo imgClassName="h-7" /></Link>
             <LangSwitcher />
           </div>
           <h1 className="mt-10 text-2xl font-bold text-brand-900">{t(titleKey)}</h1>
@@ -94,9 +94,11 @@ export default function LoginForm({
       {/* Right — brand panel */}
       <div className="relative hidden overflow-hidden bg-brand-900 lg:block">
         <div className="absolute inset-0 bg-gradient-to-br from-brand-800 to-brand-900" />
+        {/* faded emblem watermark */}
+        <img src="/partners-mark.png" alt="" aria-hidden className="pointer-events-none absolute -bottom-16 -right-16 w-96 opacity-[0.06]" />
         <div className="relative flex h-full flex-col justify-center px-16 text-white">
-          <IconScale width={40} height={40} className="text-accent" />
-          <h2 className="mt-6 text-3xl font-bold leading-snug">
+          <Logo light imgClassName="h-16 self-start" />
+          <h2 className="mt-9 text-3xl font-bold leading-snug">
             Ishonchli, qonuniy va<br />tezkor shartnomalar
           </h2>
           <ul className="mt-8 space-y-4 text-slate-200">

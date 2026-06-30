@@ -33,7 +33,7 @@ def generate_and_send_otp(phone: str) -> str | None:
     # A non-deterministic code is needed; a simple approach (MVP):
     code = str(abs(hash(phone)) % 900000 + 100000)
     _otp_store[phone] = code
-    get_sms_provider().send(phone, f"Contract Flow tasdiqlash kodi: {code}")
+    get_sms_provider().send(phone, f"Partners tasdiqlash kodi: {code}")
     return code if settings.otp_mock else None
 
 

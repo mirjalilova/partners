@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { LanguageProvider } from "@/lib/i18n";
 
 export const metadata: Metadata = {
-  title: "Contract Flow — Shartnomalarni raqamli imzolash",
+  title: "Partners — Shartnomalarni raqamli imzolash",
   description:
     "Shartnomalarni avtomatlashtirilgan boshqarish va elektron imzolash tizimi. Tayyor shablonga ma'lumotni avtomatik joylashtiring.",
 };

@@ -269,7 +269,7 @@ export default function SignPage({ params }: { params: { token: string } }) {
       {step === "otp" && (
         <div className="card space-y-4">
           <div className="flex items-center gap-2 text-sm text-slate-600"><IconShield width={18} height={18} className="text-brand" /> {phone} {t("client.otpPrompt")}</div>
-          {mockCode && <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-700">{t("client.demoModeCode")} <b>{mockCode}</b> ({t("client.or")} <b>000000</b>)</div>}
+          {mockCode && <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700">{t("client.demoModeCode")} <b>{mockCode}</b> ({t("client.or")} <b>000000</b>)</div>}
           <input className="input text-center text-lg tracking-[0.5em]" maxLength={6} value={code} onChange={(e) => setCode(e.target.value)} placeholder="••••••" />
           {err && <ErrBox>{err}</ErrBox>}
           <div className="flex gap-2">

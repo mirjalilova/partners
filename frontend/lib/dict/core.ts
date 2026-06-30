@@ -46,7 +46,7 @@ export const dictCore: DictFragment = {
   "landing.badge": { uz: "Legal-tech platforma", en: "Legal-tech platform", ru: "Legal-tech платформа" },
   "landing.heroA": { uz: "Shartnomalarni soniyalarda", en: "Sign contracts in", ru: "Подписывайте договоры за" },
   "landing.heroB": { uz: "imzolang", en: "seconds", ru: "секунды" },
-  "landing.heroText": { uz: "Contract Flow — xizmat ko'rsatishdagi ishonchsizlik va pul yo'qotishni kamaytiruvchi tizim. Tayyor shablonga ma'lumotni avtomatik joylashtirib, mijoz bilan elektron imzolangan PDF shartnoma yarating.", en: "Contract Flow reduces distrust and money loss in services. Auto-fill a ready template and create an e-signed PDF contract with your client.", ru: "Contract Flow снижает недоверие и потери в услугах. Автозаполнение шаблона и PDF-договор с электронной подписью клиента." },
+  "landing.heroText": { uz: "Partners — xizmat ko'rsatishdagi ishonchsizlik va pul yo'qotishni kamaytiruvchi tizim. Tayyor shablonga ma'lumotni avtomatik joylashtirib, mijoz bilan elektron imzolangan PDF shartnoma yarating.", en: "Partners reduces distrust and money loss in services. Auto-fill a ready template and create an e-signed PDF contract with your client.", ru: "Partners снижает недоверие и потери в услугах. Автозаполнение шаблона и PDF-договор с электронной подписью клиента." },
   "landing.start": { uz: "Boshlash", en: "Get started", ru: "Начать" },
   "landing.adminPanel": { uz: "Admin paneli", en: "Admin panel", ru: "Панель админа" },
   "landing.navPricing": { uz: "Tariflar", en: "Pricing", ru: "Тарифы" },
