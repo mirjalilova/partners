@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import DashboardShell, { EmptyState, PageHeader, StatCard } from "@/components/DashboardShell";
 import DateInput from "@/components/DateInput";
+import DocViewer from "@/components/DocViewer";
 import SignaturePad from "@/components/SignaturePad";
 import StatusBadge from "@/components/StatusBadge";
 import {
@@ -207,17 +208,44 @@ function SubscriptionSection({ flash }: any) {
 
 function ContractsList({ contracts, onChange, flash }: any) {
   const { t } = useI18n();
-  const [confirmId, setConfirmId] = useState<number | null>(null);
+  // The contract currently open in the review modal (must be read before confirming)
+  const [reviewId, setReviewId] = useState<number | null>(null);
+  const [reviewHtml, setReviewHtml] = useState("");
+  const [reviewLoading, setReviewLoading] = useState(false);
+  const [agreed, setAgreed] = useState(false);
   const [pwd, setPwd] = useState("");
   const [busy, setBusy] = useState(false);
 
+  async function openReview(id: number) {
+    setReviewId(id);
+    setReviewHtml("");
+    setAgreed(false);
+    setPwd("");
+    setReviewLoading(true);
+    try {
+      const res = await api(`/contracts/${id}/preview`);
+      setReviewHtml(res.html || "");
+    } catch (e: any) {
+      flash(t(e.message), "error");
+    } finally {
+      setReviewLoading(false);
+    }
+  }
+
+  function closeReview() {
+    setReviewId(null);
+    setReviewHtml("");
+    setAgreed(false);
+    setPwd("");
+  }
+
   async function confirm(id: number) {
+    if (!agreed) return flash(t("owner.mustAcknowledge"), "error");
     if (!pwd) return flash(t("owner.enterPassword"), "error");
     setBusy(true);
     try {
-      await api(`/contracts/${id}/confirm`, { method: "POST", body: { password: pwd } });
-      setConfirmId(null);
-      setPwd("");
+      await api(`/contracts/${id}/confirm`, { method: "POST", body: { password: pwd, acknowledged: true } });
+      closeReview();
       onChange();
       flash(t("owner.contractConfirmed"));
     } catch (e: any) {
@@ -277,21 +305,10 @@ function ContractsList({ contracts, onChange, flash }: any) {
 
           {c.status === "client_signed" && (
             <div className="mt-4 rounded-xl bg-slate-50/60 p-3">
-              {confirmId === c.id ? (
-                <div>
-                  <p className="mb-2 text-sm text-slate-700">{t("owner.confirmPasswordPrompt")}</p>
-                  <form onSubmit={(e) => { e.preventDefault(); confirm(c.id); }} className="flex flex-wrap items-center gap-2">
-                    <input type="password" className="input max-w-[220px]" placeholder={t("owner.passwordPlaceholder")} value={pwd} onChange={(e) => setPwd(e.target.value)} autoFocus />
-                    <button className="btn-primary" disabled={busy}>{busy ? "..." : t("owner.confirm")}</button>
-                    <button type="button" onClick={() => { setConfirmId(null); setPwd(""); }} className="btn-ghost">{t("owner.cancel")}</button>
-                  </form>
-                </div>
-              ) : (
-                <div className="flex items-center justify-between gap-3">
-                  <p className="text-sm text-slate-700">{t("owner.clientSignedReview")}</p>
-                  <button onClick={() => { setConfirmId(c.id); setPwd(""); }} className="btn-accent"><IconCheckCircle width={16} height={16} /> {t("owner.confirm")}</button>
-                </div>
-              )}
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm text-slate-700">{t("owner.clientSignedReview")}</p>
+                <button onClick={() => openReview(c.id)} className="btn-accent"><IconFile width={16} height={16} /> {t("owner.openAndReview")}</button>
+              </div>
             </div>
           )}
 
@@ -325,6 +342,40 @@ function ContractsList({ contracts, onChange, flash }: any) {
           )}
         </div>
       ))}
+
+      {/* Review modal — the owner must open, read, then tick the box before confirming */}
+      {reviewId !== null && (
+        <div className="fixed inset-0 z-[70] flex flex-col bg-slate-900/70 backdrop-blur-sm">
+          <div className="flex items-center justify-between border-b border-white/10 px-4 py-3 text-white">
+            <span className="truncate text-sm font-medium">{t("owner.reviewTitle")}</span>
+            <button type="button" onClick={closeReview} className="ml-3 shrink-0 rounded-md px-3 py-1 text-sm hover:bg-white/10">✕ {t("owner.cancel")}</button>
+          </div>
+
+          <div className="flex-1 overflow-y-auto p-3 sm:p-6">
+            <div className="mx-auto max-w-3xl">
+              {reviewLoading ? (
+                <p className="py-10 text-center text-sm text-white/80">…</p>
+              ) : (
+                <DocViewer html={reviewHtml} label={t("owner.reviewTitle")} />
+              )}
+            </div>
+          </div>
+
+          <div className="border-t border-white/10 bg-white p-4">
+            <div className="mx-auto max-w-3xl">
+              <label className="flex cursor-pointer items-start gap-2.5 text-sm text-slate-700">
+                <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-emerald-600" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
+                <span>{t("owner.ackCheckbox")}</span>
+              </label>
+              <form onSubmit={(e) => { e.preventDefault(); confirm(reviewId); }} className="mt-3 flex flex-wrap items-center gap-2">
+                <input type="password" className="input max-w-[220px]" placeholder={t("owner.passwordPlaceholder")} value={pwd} onChange={(e) => setPwd(e.target.value)} disabled={!agreed} />
+                <button className="btn-accent" disabled={!agreed || busy}><IconCheckCircle width={16} height={16} /> {busy ? "..." : t("owner.confirm")}</button>
+                <button type="button" onClick={closeReview} className="btn-ghost">{t("owner.cancel")}</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

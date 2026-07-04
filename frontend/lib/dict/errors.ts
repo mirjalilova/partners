@@ -20,6 +20,7 @@ export const dictErrors: DictFragment = {
   "Bu email allaqachon band": { uz: "Bu email allaqachon band", en: "This email is already taken", ru: "Эта почта уже занята" },
   "Bu email allaqachon mavjud": { uz: "Bu email allaqachon mavjud", en: "This email already exists", ru: "Эта почта уже существует" },
   "Mijoz hali imzolamagan": { uz: "Mijoz hali imzolamagan", en: "The client has not signed yet", ru: "Клиент ещё не подписал" },
+  "Avval shartnomani o'qib, tasdiqlash katagini belgilang": { uz: "Avval shartnomani o'qib, tasdiqlash katagini belgilang", en: "First read the contract and tick the confirmation box", ru: "Сначала прочитайте договор и отметьте флажок подтверждения" },
   "Shartnoma topilmadi": { uz: "Shartnoma topilmadi", en: "Contract not found", ru: "Договор не найден" },
   "Shablon topilmadi": { uz: "Shablon topilmadi", en: "Template not found", ru: "Шаблон не найден" },
   "Hamkor topilmadi": { uz: "Hamkor topilmadi", en: "Partner not found", ru: "Партнёр не найден" },

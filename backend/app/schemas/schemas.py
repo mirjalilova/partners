@@ -257,6 +257,7 @@ class OtpVerify(BaseModel):
 # ---------- Owner confirmation ----------
 class OwnerConfirm(BaseModel):
     password: str  # the owner confirms with their own account password
+    acknowledged: bool = False  # owner ticked "I have read the contract" before confirming
 
 
 class SealUpsert(BaseModel):

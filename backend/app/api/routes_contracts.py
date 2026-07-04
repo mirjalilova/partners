@@ -89,6 +89,32 @@ def list_contracts(
     return list(db.scalars(stmt))
 
 
+@router.get("/{contract_id}/preview", dependencies=[Depends(require_owner)])
+def preview_contract(
+    contract_id: int, db: Session = Depends(get_db), owner: User = Depends(require_owner)
+) -> dict:
+    """Render the full contract (owner + client data) so the BO can read it before confirming."""
+    from app.core.crypto import decrypt_dict
+    from app.services.pdf import apply_optional, format_iso_dates, render_filled_html
+
+    contract = db.get(Contract, contract_id)
+    if not contract or contract.business_id != owner.business_id:
+        raise HTTPException(status_code=404, detail="Shartnoma topilmadi")
+    template = db.get(Template, contract.template_id)
+    if not template.content:
+        return {"html": "<p>Bu shablon faylga asoslangan — oldindan ko'rib bo'lmaydi.</p>"}
+
+    ctx: dict = {}
+    ctx.update(format_iso_dates(contract.variable_values or {}))
+    ctx.update(format_iso_dates(decrypt_dict(contract.client_data_encrypted)))
+    ctx["client_name"] = contract.client_name or ""
+    ctx["client_phone"] = contract.client_phone or ""
+
+    seal = db.scalar(select(BusinessSeal).where(BusinessSeal.business_id == owner.business_id))
+    content = apply_optional(template.content, contract.excluded_sections)
+    return {"html": render_filled_html(content, ctx, logo=seal.logo_image if seal else None)}
+
+
 @router.post(
     "/{contract_id}/confirm", response_model=ContractOut, dependencies=[Depends(require_owner)]
 )
@@ -105,6 +131,10 @@ def confirm_contract(
         raise HTTPException(status_code=404, detail="Shartnoma topilmadi")
     if contract.status != ContractStatus.client_signed:
         raise HTTPException(status_code=400, detail="Mijoz hali imzolamagan")
+
+    # The owner must open and read the contract, then tick the acknowledgement box
+    if not body.acknowledged:
+        raise HTTPException(status_code=400, detail="Avval shartnomani o'qib, tasdiqlash katagini belgilang")
 
     # The owner confirms with their own account password
     if not verify_password(body.password, owner.password_hash):
