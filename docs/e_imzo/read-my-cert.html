@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <title>ERI kalitim ma'lumotlari</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 760px; margin: 40px auto; padding: 0 16px; }
+    h1 { font-size: 20px; }
+    .card { border: 1px solid #ddd; border-radius: 10px; padding: 16px; margin: 12px 0; }
+    .row { display: flex; gap: 8px; padding: 4px 0; border-bottom: 1px dashed #eee; }
+    .k { min-width: 190px; color: #666; }
+    .v { font-weight: 600; }
+    pre { background: #f6f6f6; padding: 10px; border-radius: 8px; overflow-x: auto; font-size: 12px; }
+    .err { color: #c00; }
+    button { padding: 8px 16px; border-radius: 8px; border: 1px solid #888; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h1>ERI kalitim (E-IMZO) ma'lumotlari</h1>
+  <p>E-IMZO.exe ishga tushirilgan bo'lishi kerak. Pastdagi tugmani bosing.</p>
+  <button onclick="run()">Kalitlarimni o'qish</button>
+  <div id="out"></div>
+
+<script>
+// Lokal E-IMZO.exe manzili (HTTP sahifa uchun 64646, HTTPS uchun 64443)
+const WS_URL = (location.protocol === 'https:' ? 'wss://127.0.0.1:64443' : 'ws://127.0.0.1:64646') + '/service/cryptapi';
+
+// Ochiq (public) test API-KEY — localhost va 127.0.0.1 uchun.
+// Shu HTML http://localhost:PORT dan ochilsa ishlaydi.
+const API_KEYS = [
+  'localhost', '96D0C1491615C82B9A54D9989779DF825B690748224C2B04F500F370D51827CE2644D8D4A82C18184D73AB8530BB8ED537269603F61DB0D03D2104ABF789970B',
+  '127.0.0.1', 'A7BCFA5D490B351BE0754130DF03A068F855DB4333D43921125B9CF2670EF6A40370C646B90401955E1F7BC9CDBF59CE0B2C5467D820BE189C845D0B79CFC96F'
+];
+
+// Har bir chaqiruv = bitta WebSocket sessiya
+function call(req) {
+  return new Promise((resolve, reject) => {
+    let s;
+    try { s = new WebSocket(WS_URL); } catch (e) { return reject(e); }
+    s.onerror = () => reject(new Error("E-IMZO.exe ga ulanib bo'lmadi. Dastur ishga tushirilganmi?"));
+    s.onmessage = (ev) => { s.close(); resolve(JSON.parse(ev.data)); };
+    s.onopen = () => s.send(JSON.stringify(req));
+  });
+}
+
+// alias/x500 satridan maydon ajratib olish
+function x500(s, field) {
+  const parts = s.split(/,(?=[A-Za-z0-9.]+=)/); // vergul + "KEY=" bo'yicha bo'lish
+  for (const p of parts) {
+    const i = p.toUpperCase().indexOf(field.toUpperCase() + '=');
+    if (i !== -1) return p.slice(i + field.length + 1).trim();
+  }
+  return '';
+}
+
+function render(alias) {
+  const map = [
+    ['Tashkilot (MChJ)', 'O'],
+    ['Yuridik INN (STIR)', '1.2.860.3.16.1.1'],
+    ['F.I.Sh. (CN)', 'CN'],
+    ['Lavozim', 'T'],
+    ['PINFL', '1.2.860.3.16.1.2'],
+    ['Jismoniy INN (UID)', 'UID'],
+    ['Sertifikat seriyasi', 'SERIALNUMBER'],
+    ['Amal qilish (dan)', 'VALIDFROM'],
+    ['Amal qilish (gacha)', 'VALIDTO'],
+  ];
+  let html = '<div class="card">';
+  for (const [label, f] of map) {
+    const v = x500(alias, f);
+    if (v) html += `<div class="row"><span class="k">${label}</span><span class="v">${v}</span></div>`;
+  }
+  html += `<details style="margin-top:10px"><summary>Xom alias</summary><pre>${alias}</pre></details></div>`;
+  return html;
+}
+
+async function run() {
+  const out = document.getElementById('out');
+  out.innerHTML = 'Yuklanmoqda…';
+  try {
+    // 1) API-KEY o'rnatamiz
+    const ak = await call({ name: 'apikey', arguments: API_KEYS });
+    if (!ak.success) throw new Error('API-KEY xatosi: ' + (ak.reason || ''));
+
+    // 2) PFX sertifikatlar (disk/token fayllari)
+    const pfx = await call({ plugin: 'pfx', name: 'list_all_certificates' });
+    // 3) FT Java-karta / USB tokenlar
+    let tokens = { tokens: [] };
+    try { tokens = await call({ plugin: 'ftjc', name: 'list_all_keys', arguments: [''] }); } catch (_) {}
+
+    let html = '';
+    (pfx.certificates || []).forEach((c, i) => {
+      html += `<h3>PFX kalit #${i + 1} — ${c.name}</h3>` + render(c.alias);
+    });
+    (tokens.tokens || []).forEach((t, i) => {
+      html += `<h3>Token/ID-karta #${i + 1}</h3>` + render(t.info || '');
+    });
+
+    out.innerHTML = html || '<p class="err">Kalit topilmadi. ERI kaliti ulanganmi?</p>';
+  } catch (e) {
+    out.innerHTML = '<p class="err">' + e.message + '</p>';
+  }
+}
+</script>
+</body>
+</html>
